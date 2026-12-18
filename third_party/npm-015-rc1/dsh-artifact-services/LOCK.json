@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-artifact-services",
+  "version": "0.2.1",
+  "repository": "https://github.com/ecnu/EduAgent",
+  "commit": "84071795e8fdc1c0ae4ad8fa2861184b2148dc1c",
+  "publicationStatus": "published",
+  "tarballSHA256": "a4f223ee0db80ac98fd30e3973d57d8325f3df3b4cbd74c6539861819b463444",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-artifact-services/-/dsh-artifact-services-0.2.1.tgz",
+    "integrity": "sha512-MEL3/ll+qsILTJO2lcxLF/MVIMXBoETOjKyi6yUII7LcrQNuPVoAWQl00fKhlDXiXzFcinjuCBKLGqjBF09TkQ==",
+    "shasum": "a36496eadb9b8d1ef38e0566fa417e6703f258c9"
+  },
+  "baseline": {
+    "dshVersion": "0.1.5-rc.1",
+    "commit": "183f08e9c6dde7e36cd2318eaee70b0da08fb35e"
+  }
+}

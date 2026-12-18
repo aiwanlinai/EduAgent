@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-calendar",
+  "version": "0.1.1",
+  "repository": "https://github.com/ECNU/EduAgent",
+  "commit": "55753fc2bfe55e47ca67fbb08d82285eeb557d17",
+  "publicationStatus": "published",
+  "tarballSHA256": "cb7e3e32dea500e67cdad760715a316039d22c20f3e9380d49ce49bfb257e41b",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-calendar/-/dsh-calendar-0.1.1.tgz",
+    "integrity": "sha512-dSyy7isut/I2VzNXUO4qA/rzWXEolYw+39emE0nnMSlD5gkgEYHDHHhgYeG831qQvxDA+FEnNJ+Wa33Bv6I8MQ==",
+    "shasum": "11666c5574bac3a510eda610c87ee5e2301fced6"
+  }
+}

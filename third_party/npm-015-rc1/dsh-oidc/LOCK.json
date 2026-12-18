@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-oidc",
+  "version": "0.3.0-dev.2",
+  "repository": "https://github.com/ecnu/EduAgent",
+  "commit": "0b161e99509665a47508d13a96bfb6a98d181b2f",
+  "publicationStatus": "published",
+  "tarballSHA256": "356c6338d27a537045fe9e33a4bce3bd18c4391add5327a3e5bbbf17fe016945",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-oidc/-/dsh-oidc-0.3.0-dev.2.tgz",
+    "integrity": "sha512-HJuz1xpI4N6H6dMtsrIcJpO1zcjxB7g4kf/WfzM/GTFQq7be4VuWpGMZgqNWkzZe/86POwI1tXng3RH6/Cgf3g==",
+    "shasum": "dc8675980e03a1465b207c883f5836451c939b70"
+  },
+  "baseline": {
+    "dshVersion": "0.1.5-rc.1",
+    "commit": "183f08e9c6dde7e36cd2318eaee70b0da08fb35e"
+  }
+}

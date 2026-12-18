@@ -1,0 +1,372 @@
+import { readFile, writeFile, mkdir, rename, readdir, lstat, rm } from 'node:fs/promises'
+import { join, dirname, relative, isAbsolute, sep } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
+import { loadUserConfig } from './user-config.mjs'
+import { verifiedManifest, validateBundle, incompatible, fetchContent, digest, CONTENT_LIMIT } from './content-update-protocol.mjs'
+import { ConfigurationFile } from './configuration-file.mjs'
+import { configurationDocumentationOptions } from './configuration-documentation.mjs'
+import { redactDiagnostic } from './diagnostics.mjs'
+
+function checkCalendarRevisions(previous, incoming) {
+  const oldYears = previous.academicCalendars, newYears = incoming.academicCalendars
+  if (!oldYears && !newYears) return
+  if (!newYears) throw Error('配置快照遗漏了已发布的校历')
+  if (previous.components.configuration === incoming.components.configuration && !isDeepStrictEqual(oldYears, newYears)) {
+    throw Error('修改校历后须增加配置修订号')
+  }
+  for (const dataset of newYears) {
+    const prior = oldYears?.find(year => year.academicYear === dataset.academicYear)
+    if (prior && (dataset.revision < prior.revision || dataset.revision === prior.revision && !isDeepStrictEqual(dataset, prior))) {
+      throw Error('校历数据变更须增加该学年的修订号')
+    }
+  }
+}
+
+async function readJSON(path, fallback) { try { return JSON.parse(await readFile(path,'utf8')) } catch(error) { if(error.code==='ENOENT')return fallback;throw error } }
+async function atomic(path,value) {
+  await mkdir(dirname(path),{recursive:true})
+  const temporary=path+'.'+randomUUID()+'.tmp'
+  await writeFile(temporary,JSON.stringify(value,null,2)+'\n',{flag:'wx'})
+  try { await rename(temporary,path) } finally { await rm(temporary,{force:true}) }
+}
+async function safeDirectory(path) { await mkdir(path,{recursive:true});if((await lstat(path)).isSymbolicLink())throw Error('内容缓存目录不能是符号链接') }
+const reference = value => typeof value==='string' && /^[1-9]\d*-[a-f0-9]{64}$/.test(value)
+const fileErrors = new Set(['EACCES','EPERM','EBUSY','EROFS','ENOSPC','EDQUOT','EIO','EMFILE','ENFILE','EDUWORK_CONTENT_IO'])
+export function isContentFileError(error) {
+  for(let depth=0;error&&depth<8;depth++,error=error.cause)if(fileErrors.has(error.code))return true
+  return false
+}
+function contentFileError(error) {
+  if(error.code==='EDUWORK_CONTENT_IO')return error
+  return Object.assign(new Error(`无法读写配置或更新文件。请检查目录写入权限、文件占用和磁盘空间，恢复后重试。\n${error.message}`,{cause:error}),{code:'EDUWORK_CONTENT_IO'})
+}
+
+/** Name the network failure: "fetch failed" alone tells a user nothing. */
+export function networkErrorMessage(error) {
+  const code=error?.name==='TimeoutError'?'TIMEOUT':String(error?.cause?.code??'')
+  if(error?.message!=='fetch failed'&&error?.name!=='TimeoutError')return error?.message??String(error)
+  const reason=/CERT|SELF_SIGNED|UNABLE_TO_VERIFY|TLS|SSL/i.test(code)?'配置服务的 HTTPS 证书校验失败，可能是网络代理或安全软件替换了证书'
+    :['ENOTFOUND','EAI_AGAIN'].includes(code)?'无法解析配置服务地址（DNS），请检查网络或 DNS 设置'
+    :['TIMEOUT','ETIMEDOUT','UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT'].includes(code)?'连接配置服务超时，请检查网络或代理设置'
+    :['ECONNREFUSED','ECONNRESET','ENETUNREACH','EHOSTUNREACH','UND_ERR_SOCKET'].includes(code)?'与配置服务的连接被拒绝或中断，可能被防火墙、安全软件或代理拦截'
+    :'暂时无法连接配置服务，请检查网络后重试'
+  return reason+(code?`（${code}）`:'')
+}
+export function contentCapabilities(identity) {
+  const plugins=Object.keys(identity.localPlugins??{}),packages=Object.keys(identity.managedPackages??{})
+  return [...plugins.map(name=>'plugin:'+name),...packages.map(name=>'package:'+name)]
+}
+
+/** Signed, opt-in publisher content. No installation hooks, npm or binary changes. */
+export class ContentUpdates {
+  constructor({root,product,configPath,version,distribution,identity,policy='stable',fetchImpl=fetch,dataRoot=join(root,'data'),skillsManifestPath=join(root,'RELEASE-MANIFEST.json'),configurationDefaults={}}) {
+    Object.assign(this,{root,product,configPath,version,distribution,identity,policy,fetchImpl,dataRoot,skillsManifestPath,configurationDefaults})
+    this.environment={version,dshVersion:identity.dshVersion,capabilities:contentCapabilities(identity)}
+    this.state={schemaVersion:1,active:{},pending:null,trial:null,rejected:[],highest:0}
+    this.view={enabled:false,state:'disabled',policy,configurationRevision:0,skillsRevision:0,downloadedBytes:0,totalBytes:0,message:'未配置内容更新源'}
+  }
+  async init() {
+    if(!['stable','development'].includes(this.policy))throw Error('内容更新渠道无效')
+    this.configurationFile=await new ConfigurationFile(this.configPath,this.dataRoot,await configurationDocumentationOptions(this.product,{defaults:this.configurationDefaults})).open()
+    this.source=loadUserConfig(this.configPath).contentUpdates
+    if(!this.source||!this.source.configuration&&!this.source.skills)return this
+    const scope=this.scope=digest(JSON.stringify([this.distribution,this.source.publisher,this.source.baseURL,this.source.publicKey]))
+    // Installed revisions survive channel changes; changing feeds never downgrades.
+    this.store=join(this.dataRoot,'content-updates',scope)
+    await safeDirectory(this.store)
+    this.statePath=join(this.store,'state.json')
+    try {
+      const saved=await readJSON(this.statePath,null)
+      if(saved) {
+        if(saved.schemaVersion!==1||!Number.isSafeInteger(saved.highest)||saved.highest<0||!Array.isArray(saved.rejected)||!saved.active||Object.keys(saved.active).some(k=>!['configuration','skills'].includes(k))||Object.values(saved.active).some(v=>!reference(v))||saved.pending&&!reference(saved.pending)||saved.trial&&!reference(saved.trial)||saved.retryable&&!reference(saved.retryable)||saved.trialPhase&&!['applying','starting'].includes(saved.trialPhase))throw Error('内容更新状态文件无效')
+        this.state=saved
+      }
+    } catch(error) {
+      // A temporarily unreadable journal must not erase its revision floor.
+      if(isContentFileError(error))throw contentFileError(error)
+      this.view.message=error.message;this.state={schemaVersion:1,active:{},pending:null,trial:null,rejected:[],highest:0}
+    }
+    // Only a trial that reached Host startup is a failed health check. An
+    // interrupted file transaction can be retried after the environment recovers.
+    // Old journals lack a phase; retain their rejection until an explicit retry.
+    if(this.state.trial) {
+      if(this.state.trialPhase==='applying')await this.postponePending()
+      else await this.rejectTrial('上次内容更新未完成启动，已恢复之前的内容')
+    }
+    this.view={...this.view,enabled:true,configuration:this.source.configuration,skills:this.source.skills,configurationRevision:this.source.bundled.configuration??0,skillsRevision:this.source.bundled.skills??0,state:'current',message:this.view.message==='未配置内容更新源'?'':this.view.message}
+    return this
+  }
+  snapshot() { return {...this.view} }
+  async save() { await atomic(this.statePath,this.state) }
+  async cachedManifest(key) {
+    if(!reference(key))throw Error('内容缓存标识无效')
+    const directory=join(this.store,key)
+    if((await lstat(directory)).isSymbolicLink())throw Error('内容缓存不能是符号链接')
+    const envelope=await readJSON(join(directory,'manifest.json'))
+    const manifest=verifiedManifest(envelope,this.source)
+    if(key!==`${manifest.revision}-${manifest.bundle.sha256}`)throw Error('内容缓存身份不一致')
+    return manifest
+  }
+  // Revision floors only need the signed manifest. An older revision may target
+  // a runtime this client no longer has; that must not block its replacement.
+  async cachedRevision(key,name){return (await this.cachedManifest(key)).components[name]}
+  async cached(key) {
+    const manifest=await this.cachedManifest(key),directory=join(this.store,key)
+    const reason=incompatible(manifest.requires,this.environment);if(reason)throw Error(reason)
+    const bundlePath=join(directory,'bundle.json'),info=await lstat(bundlePath)
+    if(!info.isFile()||info.isSymbolicLink()||info.size>CONTENT_LIMIT)throw Error('内容缓存文件无效')
+    const bytes=await readFile(bundlePath)
+    if(bytes.length>CONTENT_LIMIT)throw Error('内容缓存过大')
+    return {directory,manifest,bundle:validateBundle(bytes,manifest,this.environment)}
+  }
+  async unchangedBundledSkills() {
+    const manifest=await readJSON(this.skillsManifestPath,null)
+    if(!manifest?.files)throw Error('缺少内置 Skills 校验清单，不能启用在线 Skills')
+    const skillsPath=relative(this.root,join(this.product,'skills'))
+    if(isAbsolute(skillsPath)||skillsPath==='..'||skillsPath.startsWith('..'+sep))throw Error('内置 Skills 必须位于应用目录内')
+    const prefix=skillsPath.split(sep).join('/')+'/',expected=new Map(manifest.files.filter(f=>f.path.startsWith(prefix)).map(f=>[f.path.slice(prefix.length),f.sha256]))
+    if(!expected.size)throw Error('内置 Skills 校验清单为空')
+    const walk=async(folder,relative='')=>{
+      for(const entry of await readdir(folder,{withFileTypes:true})) {
+        const name=relative+entry.name,path=join(folder,entry.name)
+        if(entry.isSymbolicLink())throw Error('内置 Skills 存在本地修改，请先保存为个人 Skill')
+        if(entry.isDirectory())await walk(path,name+'/')
+        else if(!entry.isFile()||expected.get(name)!==digest(await readFile(path)))throw Error('内置 Skills 存在本地修改，请先保存为个人 Skill')
+        else expected.delete(name)
+      }
+    }
+    await walk(join(this.product,'skills'))
+    if(expected.size)throw Error('内置 Skills 存在本地修改，请先保存为个人 Skill')
+  }
+  async materialize(key, includeConfiguration, includeSkills) {
+    const {directory,manifest,bundle}=await this.cached(key)
+    const result={}
+    if(includeConfiguration&&bundle.configuration) {
+      // Validate the signed defaults, then write through the single-file
+      // transaction only after all selected components have been verified.
+      loadUserConfig(this.configPath,{overlay:bundle.configuration})
+      result.configurationDefaults=bundle.configuration;result.configurationRevision=manifest.components.configuration
+      if (manifest.academicCalendars) {
+        result.academicCalendarsFile = join(directory, 'academic-calendars.json')
+        await atomic(result.academicCalendarsFile, manifest.academicCalendars)
+      }
+    }
+    if(includeSkills&&bundle.skills) {
+      await this.unchangedBundledSkills()
+      const skillRoot=join(directory,'skills')
+      // Recreate from authenticated bytes so a modified cache is never trusted.
+      if(await lstat(skillRoot).catch(()=>null)) {
+        if((await lstat(skillRoot)).isSymbolicLink())throw Error('Skills 缓存不能是符号链接')
+        await rm(skillRoot,{recursive:true,force:true})
+      }
+      await mkdir(skillRoot)
+      for(const file of bundle.skills.files) {
+        const target=join(skillRoot,...file.path.split('/'))
+        await mkdir(dirname(target),{recursive:true});await writeFile(target,Buffer.from(file.data,'base64'),{flag:'wx'})
+      }
+      result.skillRoot=skillRoot;result.skillsRevision=manifest.components.skills
+    }
+    return result
+  }
+  async prepare() {
+    if(!this.source||!this.view.enabled)return {}
+    const selected={...this.state.active}
+    for(const name of Object.keys(selected))if(!this.source[name])delete selected[name]
+    // A newer whole-application package supersedes older cached components.
+    for(const key of new Set(Object.values(selected))) {
+      try {
+        const {manifest}=await this.cached(key)
+        for(const name of Object.keys(selected))if(selected[name]===key&&manifest.components[name]<=(this.source.bundled[name]??0))delete selected[name]
+      } catch(error) {
+        if(isContentFileError(error))throw contentFileError(error)
+        for(const name of Object.keys(selected))if(selected[name]===key)delete selected[name]
+        this.view.message='缓存内容不可用，已恢复软件内置内容'
+      }
+    }
+    if(this.state.pending) {
+      try {
+        const pending=await this.cached(this.state.pending)
+        if(this.policy==='stable'&&pending.manifest.channel!=='stable') {
+          // Keep the cached bytes and revision floor; this is a channel change,
+          // not a failed health check and not permission to roll content back.
+          this.state.pending=null;this.state.trial=null;this.state.trialPhase=null
+          await this.save()
+          return this.prepare()
+        }
+        if(Object.entries(pending.manifest.components).some(([name,revision])=>revision<(this.source.bundled[name]??0)))throw Error('软件内置内容已更新，已取消旧的待生效内容')
+        for(const name of Object.keys(pending.manifest.components)) {
+          if(!this.source[name])continue
+          const activeRevision=selected[name]?await this.cachedRevision(selected[name],name):this.source.bundled[name]??0
+          if(pending.manifest.components[name]>activeRevision)selected[name]=this.state.pending
+        }
+        this.state.trial=this.state.pending;this.state.trialPhase='applying';await this.save()
+      } catch(error) {
+        if(isContentFileError(error)) {await this.postponePending();throw contentFileError(error)}
+        await this.rejectPending(error.message);return this.prepare()
+      }
+    }
+    try {
+      let result={}
+      for(const key of new Set(Object.values(selected)))result={...result,...await this.materialize(key,selected.configuration===key,selected.skills===key)}
+      if(result.configurationDefaults) {
+        const conflicts=await this.configurationFile.apply({scope:this.scope,key:selected.configuration,patch:result.configurationDefaults,
+          revision:result.configurationRevision,
+          legacy:!this.configurationFile.state.defaults&&selected.configuration===this.state.active.configuration})
+        this.view.configurationConflicts=conflicts
+        if(conflicts.length)this.view.message=`已保留 ${conflicts.length} 项本地配置修改：${conflicts.join('、')}`
+        delete result.configurationDefaults
+      }
+      const local=this.configurationFile.state.defaults
+      if(!result.configurationRevision&&this.source.configuration&&local?.scope===this.scope&&local.revision>(this.source.bundled.configuration??0))result.configurationRevision=local.revision
+      if(this.state.trial) {this.state.trialPhase='starting';await this.save()}
+      this.selected=selected
+      Object.assign(this.view,{configurationRevision:result.configurationRevision??this.source.bundled.configuration??0,skillsRevision:result.skillsRevision??this.source.bundled.skills??0,state:'current'})
+      return result
+    } catch(error) {
+      if(isContentFileError(error)) {
+        if(this.state.trial)await this.postponePending()
+        throw contentFileError(error)
+      }
+      if(this.state.trial) {await this.rejectTrial(error.message);return this.prepare()}
+      // Cached content can outlive its client compatibility range.
+      this.view={...this.view,state:'error',message:'已使用内置内容：'+error.message};return {}
+    }
+  }
+  async ready() {
+    if(this.state.trial) {
+      const committed={...this.state,active:this.selected,trial:null,trialPhase:null,pending:null,retryable:null}
+      await atomic(this.statePath,committed)
+      this.state=committed;this.view.state='current'
+    }
+    await this.configurationFile.commit()
+    try { await this.configurationFile.cleanupLegacy() }
+    catch { this.view.message='配置已生效；部分旧配置暂未清理，下次启动重试' }
+  }
+  async rejectPending(reason,cause=reason) {
+    await this.configurationFile.rollback()
+    if(this.state.pending) {
+      this.state.rejected=[...new Set([...this.state.rejected,this.state.pending])].slice(-100)
+      // Later launches only see the rejection; keep the first failure for the user.
+      if(this.state.rejection?.key!==this.state.pending)this.state.rejection={key:this.state.pending,reason:redactDiagnostic(String(cause??'')).slice(0,2000)}
+    }
+    this.state.pending=null;this.state.trial=null;this.state.trialPhase=null;this.state.retryable=null;await this.save()
+    this.view={...this.view,state:'error',message:reason}
+  }
+  async rejectTrial(reason,cause) {await this.rejectPending(reason,cause)}
+  rejectedError(key) {
+    const reason=this.state.rejection?.key===key&&this.state.rejection.reason
+    return Error('此内容版本未通过启动检查，可在修正本机问题后手动重试，或等待发行方提供修正版本'+(reason?`。首次失败原因：${reason}`:''))
+  }
+  async postponePending() {
+    // Persist the classification before rollback: even if rollback cannot write,
+    // a later launch must not reclassify the same I/O failure as bad content.
+    this.state.retryable=this.state.pending??this.state.trial
+    this.state.trialPhase='applying';await this.save()
+    await this.configurationFile.rollback()
+    this.state.pending=null;this.state.trial=null;this.state.trialPhase=null;await this.save()
+  }
+  async rollback(error) {
+    if(!this.state.trial)return false
+    if(isContentFileError(error)) {await this.postponePending();return false}
+    await this.rejectTrial('新版内容未通过启动检查，已回退',error?.message);return true
+  }
+  canRepair(key, retryFailed=false) {
+    // The caller also enforces the highest revision. Explicit user recovery may
+    // retry its exact rejected identity (including legacy journals), never a
+    // different bundle at the same revision or an older revision.
+    return this.state.retryable===key || retryFailed&&this.state.rejected.includes(key) ||
+      this.state.active.configuration===key && !this.selected?.configuration
+  }
+  async check({repair=false,retryFailed=false}={}) {
+    if(!this.view.enabled||this.busy||this.state.pending)return this.snapshot()
+    this.busy=true;this.abort=new AbortController();this.view={...this.view,state:'checking',message:''}
+    try {
+      const bytes=await fetchContent(`${this.source.baseURL}/${this.policy}/latest.json`,100000,{fetchImpl:this.fetchImpl,signal:AbortSignal.any([this.abort.signal,AbortSignal.timeout(20000)])})
+      const envelope=JSON.parse(bytes.toString('utf8')),manifest=verifiedManifest(envelope,this.source,this.policy)
+      const key=`${manifest.revision}-${manifest.bundle.sha256}`
+      const restore=(repair||retryFailed||this.state.retryable===key)&&manifest.revision===this.state.highest&&this.canRepair(key,retryFailed)
+      if(this.state.rejected.includes(key)&&!restore)throw this.rejectedError(key)
+      const current=!restore&&(manifest.revision<=this.state.highest||Object.entries(manifest.components).every(([name,revision])=>revision<=this.view[name+'Revision']))
+      const reason=incompatible(manifest.requires,this.environment)
+      this.offer=current?null:{key,envelope,manifest,retryFailed}
+      const conflicts=this.view.configurationConflicts??[]
+      this.view={...this.view,state:current?'current':reason?'requires_software':'available',latestRevision:manifest.revision,totalBytes:manifest.bundle.bytes,downloadedBytes:0,message:reason??(conflicts.length?`已保留 ${conflicts.length} 项本地配置修改：${conflicts.join('、')}`:'')}
+    } catch(error) {this.view={...this.view,state:'error',message:networkErrorMessage(error)}}
+    finally {this.busy=false}
+    return this.snapshot()
+  }
+  async download() {
+    if(this.busy||this.view.state!=='available'||!this.offer)return this.snapshot()
+    this.busy=true;this.abort=new AbortController();this.view={...this.view,state:'downloading',message:'',downloadedBytes:0}
+    const {envelope,manifest,retryFailed}=this.offer
+    try {
+      const bytes=await fetchContent(manifest.bundle.url,manifest.bundle.bytes,{fetchImpl:this.fetchImpl,signal:AbortSignal.any([this.abort.signal,AbortSignal.timeout(60000)]),onProgress:n=>{this.view.downloadedBytes=n}})
+      await this.installContent(envelope,bytes,{retryFailed})
+    } catch(error) {this.view={...this.view,state:'error',message:networkErrorMessage(error)}}
+    finally {this.busy=false}
+    return this.snapshot()
+  }
+  async importOffline(bytes,{retryFailed=false}={}) {
+    if(!this.view.enabled||this.busy||this.state.pending)throw Error('请先完成当前内容更新')
+    if(bytes.length>24*1024*1024)throw Error('离线内容包过大')
+    const value=JSON.parse(bytes.toString('utf8'))
+    if(value?.schemaVersion!==1||typeof value.bundle!=='string'||Object.keys(value).some(k=>!['schemaVersion','manifest','bundle'].includes(k)))throw Error('离线内容包格式无效')
+    const bundle=Buffer.from(value.bundle,'base64')
+    if(bundle.toString('base64')!==value.bundle)throw Error('离线内容包编码无效')
+    this.busy=true
+    try { await this.installContent(value.manifest,bundle,{retryFailed});return this.snapshot() }
+    finally { this.busy=false }
+  }
+  async installContent(envelope,bytes,{retryFailed=false}={}) {
+    const manifest=verifiedManifest(envelope,this.source,this.policy),key=`${manifest.revision}-${manifest.bundle.sha256}`
+    const repair=manifest.revision===this.state.highest&&this.canRepair(key,retryFailed)
+    const calendarDigest = manifest.academicCalendars ? digest(Buffer.from(JSON.stringify(manifest.academicCalendars))) : null
+    if (repair && this.state.calendarReceipt?.key === key && this.state.calendarReceipt.digest !== calendarDigest) throw Error('已接收修订的校历内容不能替换')
+    if(this.state.rejected.includes(key)&&!repair)throw this.rejectedError(key)
+    if(manifest.revision<=this.state.highest&&!repair)throw Error('内容修订号必须高于已接收的版本')
+    const reason=incompatible(manifest.requires,this.environment);if(reason)throw Error(reason)
+    const temporary=join(this.store,'.stage-'+randomUUID())
+    try {
+      const bundle=validateBundle(bytes,manifest,this.environment)
+      if(bundle.skills && this.source.skills)await this.unchangedBundledSkills()
+      for(const [name,revision] of Object.entries(manifest.components)) {
+        if(revision<this.view[name+'Revision'])throw Error('内容组件修订号不能倒退')
+        const active=this.state.active[name]
+        if (active && !(repair && active === key)) {
+          const previous = await this.cachedManifest(active)
+          if (name === 'configuration') checkCalendarRevisions(previous, manifest)
+          if (previous.components[name] > revision) throw Error('内容组件修订号不能倒退')
+        }
+      }
+      await mkdir(temporary)
+      await writeFile(join(temporary,'bundle.json'),bytes,{flag:'wx'})
+      await writeFile(join(temporary,'manifest.json'),JSON.stringify(envelope),{flag:'wx'})
+      if(bundle.configuration)loadUserConfig(this.configPath,{overlay:bundle.configuration})
+      const target=join(this.store,key)
+      if(await lstat(target).catch(()=>null)) {
+        if(repair) {
+          if((await lstat(target)).isSymbolicLink())throw Error('内容缓存不能是符号链接')
+          const damaged=join(this.store,'.damaged-'+randomUUID())
+          await rename(target,damaged)
+          try { await rename(temporary,target) }
+          catch(error) { await rename(damaged,target);throw error }
+          await rm(damaged,{recursive:true,force:true})
+        } else await this.cached(key)
+      }
+      else await rename(temporary,target)
+      this.state.pending=key;this.state.highest=manifest.revision;this.state.retryable=null
+      this.state.calendarReceipt = { key, digest: calendarDigest }
+      this.state.rejected=this.state.rejected.filter(value=>value!==key);await this.save()
+      this.view={...this.view,state:'ready',message:'已下载并校验，下次启动生效'}
+    } finally {await rm(temporary,{recursive:true,force:true})}
+  }
+  async close() {this.abort?.abort()}
+  async selectPolicy(policy) {
+    if(!['stable','development'].includes(policy))throw Error('内容更新渠道无效')
+    if(this.busy||this.state.pending)throw Error('请先完成当前内容更新再切换渠道')
+    if(policy===this.policy)return
+    this.policy=policy;this.offer=null
+    this.view={...this.view,policy,state:this.view.enabled?'current':'disabled',message:''}
+  }
+}

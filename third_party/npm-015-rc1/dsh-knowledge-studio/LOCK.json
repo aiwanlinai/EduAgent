@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-knowledge-studio",
+  "version": "0.5.1",
+  "repository": "https://github.com/ecnu/EduAgent",
+  "commit": "84071795e8fdc1c0ae4ad8fa2861184b2148dc1c",
+  "publicationStatus": "published",
+  "tarballSHA256": "c1a742bfee247456024ac7ff12e0b3803ca3008eaae983c36850a5cc1a7c9997",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-knowledge-studio/-/dsh-knowledge-studio-0.5.1.tgz",
+    "integrity": "sha512-lGvaOFd5csR5dSvdTUzEZerL9mgPmy5xhf1dqhKbDN7LDZa4tc67Yk8x9tGOgT1mw33AUzH5jwDCrynd8y5x0A==",
+    "shasum": "8e2e3002b133a7d716e0fc3a290e53fe2d347d30"
+  },
+  "baseline": {
+    "dshVersion": "0.1.5-rc.1",
+    "commit": "183f08e9c6dde7e36cd2318eaee70b0da08fb35e"
+  }
+}

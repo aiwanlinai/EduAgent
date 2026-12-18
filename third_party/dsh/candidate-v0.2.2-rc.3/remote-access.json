@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-remote-access",
+  "version": "0.1.9",
+  "repository": "https://github.com/ECNU/EduAgent",
+  "commit": "55753fc2bfe55e47ca67fbb08d82285eeb557d17",
+  "publicationStatus": "published",
+  "tarballSHA256": "46c443d26c4064d3bf0ce8980e8ed8fac27d5c868cb8974a2f24158799417fce",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-remote-access/-/dsh-remote-access-0.1.9.tgz",
+    "integrity": "sha512-iQ51uPNYpm40/oCz4e9/bbf2vykKzM4WA7DZrJmeDAMz4qRYzsJyVxKyKVt6ZJd2BZkhgpP2y6Iv7ybLgdnPsA==",
+    "shasum": "92c809d341c6d565439025e14e054f023f87cd5f"
+  }
+}

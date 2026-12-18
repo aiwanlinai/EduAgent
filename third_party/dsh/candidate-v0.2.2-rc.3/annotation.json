@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-annotation",
+  "version": "0.1.6",
+  "repository": "https://github.com/ECNU/EduAgent",
+  "commit": "55753fc2bfe55e47ca67fbb08d82285eeb557d17",
+  "publicationStatus": "published",
+  "tarballSHA256": "cc6dd423c4c704dd74ebb135c0a27404fb877abb0f0e39a2fd812055b1645c92",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-annotation/-/dsh-annotation-0.1.6.tgz",
+    "integrity": "sha512-r0YEmA3nif8xzbtC8fIxCLEzkQRxzc7OMvNXJW6uCFW3RQLC1jqoskKE3NjlAIHvLtGQSHXv7aY/3iYReJ19Kg==",
+    "shasum": "e2b782ed64ebdcd9dee2f3c0224e74260af1db97"
+  }
+}

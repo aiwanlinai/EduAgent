@@ -1,0 +1,3 @@
+- insert:
+    - id: edu-meeting
+      name: '@local/edu-meeting'

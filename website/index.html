@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="red">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f6">
+  <meta name="description" content="EduAgent，基于 DeepSeek Harness 的教育发行版。共建面向教学、科研与办公的插件、技能和机构接入能力。">
+  <title>EduAgent · 面向教育场景的开源 Agent 工作台</title>
+  <link rel="canonical" href="https://ecnu.github.io/EduAgent/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="EduAgent · 面向教育场景的开源 Agent 工作台">
+  <meta property="og:description" content="基于 DeepSeek Harness，共建面向教学、科研与办公的插件、技能和机构接入能力。">
+  <meta property="og:url" content="https://ecnu.github.io/EduAgent/">
+  <link rel="icon" type="image/svg+xml" href="./assets/eduwork.svg">
+  <script src="./theme-init.js"></script>
+  <link rel="stylesheet" href="./project.css"><script src="./language.js" defer></script><script src="./project.js" defer></script>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M7 17 18 6M7 6h11v11"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></symbol>
+  <symbol id="fork" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6 7v3c0 3 6 1 6 7m6-10v3c0 3-6 1-6 7"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v3"/></symbol>
+  <symbol id="box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10v10M3 7l9 5 9-5M8 4l9 5"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+  <symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="8" r="5"/><path d="m12 12 9 9m-5-5 3-3m-1 5 3-3"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 5v16M3 3h5c2 0 4 2 4 2s2-2 4-2h5v16h-5c-2 0-4 2-4 2s-2-2-4-2H3Z"/></symbol>
+  <symbol id="memory" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 6 9 7 9-7"/></symbol>
+  <symbol id="pet" viewBox="0 0 24 24"><path d="M4 14V4l6 4h4l6-4v10a8 8 0 0 1-16 0Zm4-1v1m8-1v1m-6 3h4"/></symbol>
+  <symbol id="annotation" viewBox="0 0 24 24"><path d="M21 11a8 8 0 0 1-8 8H6l-4 3V11a8 8 0 0 1 8-8h3M8 8h5M8 12h3M15 12l6-6 2 2-6 6-3 1Z"/></symbol>
+  <symbol id="remote" viewBox="0 0 24 24"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M9 15v5M5 20h8"/><rect x="17" y="9" width="5" height="12" rx="1"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .9a11.1 11.1 0 0 0-3.5 21.6c.55.1.75-.24.75-.53v-2.1c-3.1.67-3.75-1.3-3.75-1.3-.5-1.28-1.24-1.62-1.24-1.62-1.02-.69.08-.68.08-.68 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.4-1.22.71-1.5-2.48-.28-5.08-1.24-5.08-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.95 0 0 .94-.3 3.06 1.14a10.6 10.6 0 0 1 5.56 0c2.12-1.43 3.06-1.14 3.06-1.14.61 1.53.23 2.67.11 2.95.71.78 1.15 1.78 1.15 3 0 4.3-2.6 5.24-5.09 5.51.4.35.75 1.03.75 2.07v3.05c0 .3.2.64.76.53A11.1 11.1 0 0 0 12 .9Z"/></symbol>
+</svg>
+<a class="skip" href="#main">跳到主要内容</a>
+<header class="site-header"><div class="header-inner">
+  <a class="brand" href="#"><img data-theme-logo src="./assets/eduwork.svg" width="30" height="30" alt=""><span>EduAgent<span class="brand-dot">.</span></span><small>OPEN SOURCE</small></a>
+  <nav id="main-nav" aria-label="主导航"><a href="#project">项目</a><a href="#ecosystem">插件生态</a><a href="#privacy">数据与隐私</a><a href="#institutions">机构接入</a><a href="#community">社区共建</a><button class="button mobile-download" data-download>下载 <svg><use href="#download"/></svg></button></nav>
+  <div class="header-actions"><button type="button" id="language-toggle" class="language-toggle" lang="en" aria-label="Switch to English">EN</button><div class="theme-switch" role="group" aria-label="网站配色"><button type="button" data-theme-choice="red" aria-label="使用红色配色" aria-pressed="true" title="红色配色"><span class="theme-swatch red-swatch" aria-hidden="true"></span>红</button><button type="button" data-theme-choice="blue" aria-label="使用蓝色配色" aria-pressed="false" title="蓝色配色"><span class="theme-swatch blue-swatch" aria-hidden="true"></span>蓝</button></div><a class="repo-button" href="https://github.com/ECNU/EduAgent" target="_blank" rel="noopener noreferrer"><svg><use href="#github"/></svg><span>GitHub</span><b data-stat="stars">—</b></a><button class="button small" data-download>下载 <svg><use href="#download"/></svg></button></div>
+  <button class="menu-toggle" aria-label="展开导航" aria-controls="main-nav" aria-expanded="false"><span></span><span></span></button>
+</div></header>
+<main id="main">
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <div class="hero-main"><div class="repo-label"><span class="dot"></span><span>ECNU / EduAgent</span><span class="repo-label-divider">/</span><span>Mulan PSL v2</span></div>
+      <h1 id="hero-title">面向教育场景的<br><span>开源 Agent 工作台</span></h1>
+      <p class="hero-description">在自己的电脑上读文献、做课件、安排日程。EduAgent 基于 DeepSeek Harness，可以连接你已有的模型服务，也能接入学校或机构账号。</p>
+      <div class="hero-actions"><a class="button primary" href="https://github.com/ECNU/EduAgent" target="_blank" rel="noopener noreferrer"><svg><use href="#github"/></svg> 在 GitHub 参与项目</a><a class="button" href="https://github.com/ECNU/EduAgent#安装与使用" target="_blank" rel="noopener noreferrer">安装与快速上手 <svg><use href="#arrow"/></svg></a></div>
+      <div class="clone-line"><span aria-hidden="true">$</span><code>git clone https://github.com/ECNU/EduAgent.git</code><button id="copy-command" aria-label="复制 Git 克隆命令"><svg><use href="#copy"/></svg></button></div><span class="copy-status" id="copy-status" role="status"></span>
+      <p class="hero-foot">Windows x64 / macOS Apple Silicon &amp; Intel <span>·</span> 通用能力共享，机构服务按需扩展</p>
+    </div>
+    <div class="architecture" aria-label="DSH、EduAgent 与机构发行版的关系">
+      <div class="architecture-caption"><span>PROJECT ARCHITECTURE</span><svg><use href="#layers"/></svg></div>
+      <button class="arch-node" data-layer="dsh" aria-pressed="false"><span class="node-order">01</span><span><strong>DeepSeek Harness</strong><small>Agent 运行时与插件体系</small></span><span class="node-tag">UPSTREAM</span></button>
+      <div class="connector"><span></span><small>复用运行能力</small></div>
+      <button class="arch-node eduwork-node" data-layer="eduwork" aria-pressed="true"><img data-theme-logo src="./assets/eduwork.svg" width="34" height="34" alt=""><span><strong>EduAgent</strong><small>公共插件 · 场景技能 · 桌面环境</small></span><span class="node-tag">EDUCATION</span></button>
+      <div class="connector"><span></span><small>配置与插件扩展</small></div>
+      <button class="arch-node" data-layer="institution" aria-pressed="false"><span class="node-order">03</span><span><strong>学校与机构发行版</strong><small>机构账号、模型与专属业务服务</small></span><svg class="node-arrow"><use href="#external"/></svg></button>
+      <p id="layer-description" class="layer-description" aria-live="polite">在同一运行基础上，维护教育场景的公共组合。通用改进回到公版，机构通过配置与插件接入。</p>
+    </div>
+  </section>
+  <section class="project-stats wrap" aria-label="GitHub 项目概况">
+    <a href="https://github.com/ECNU/EduAgent/stargazers" target="_blank" rel="noopener noreferrer"><span><svg><use href="#star"/></svg> GitHub Stars</span><strong data-stat="stars">—</strong><small>每一份关注，都让项目走得更远</small></a>
+    <a href="https://github.com/ECNU/EduAgent/releases/latest" target="_blank" rel="noopener noreferrer"><span><svg><use href="#box"/></svg> Latest release</span><strong class="version" data-stat="release">—</strong><small>查看稳定版与更新记录 <span aria-hidden="true">↗</span></small></a>
+  </section>
+<section class="section wrap" id="project" aria-labelledby="project-title"><div class="section-label"><span>01 / THE PROJECT</span><span>基于 DSH，共建教育场景</span></div><div class="section-heading"><h2 id="project-title">备课、读文献，<br>安排下一周。</h2><p>从一个本机工作区开始：<br>围绕自己的资料创作，<br>把后续安排和提醒也放在手边。</p></div>
+    <div class="project-principles"><article><span>01</span><h3>从讲义到课件</h3><p>把讲义放进工作区，用 Studio 生成演示或测验；选中回复中的一段加批注，或开侧聊追问，不打断主会话。</p></article><article><span>02</span><h3>安排一周的教学</h3><p>在月历里排好每周重复的活动，或订阅已有日历。学校接入校历后，还能从学年总览找到教学周、考试和假期。</p></article><article><span>03</span><h3>离开工作台也能跟进</h3><p>应用在后台时，Windows 任务栏和 Mac Dock 会显示待处理通知数。配置中继并配对手机后，也能从手机浏览器继续本机会话。</p></article></div>
+    <div class="product-showcase"><div class="showcase-bar"><span><span class="dot"></span> INSIDE EDUWORK</span><div class="showcase-tabs" role="tablist" aria-label="产品界面"><button role="tab" id="tab-workspace" aria-selected="true" aria-controls="showcase-panel" data-view="workspace">对话工作区</button><button role="tab" id="tab-studio" aria-selected="false" aria-controls="showcase-panel" tabindex="-1" data-view="studio">Knowledge Studio</button><button role="tab" id="tab-models" aria-selected="false" aria-controls="showcase-panel" tabindex="-1" data-view="models">机构模型接入</button></div></div><div id="showcase-panel" role="tabpanel" aria-labelledby="tab-workspace"><button class="screenshot-button" id="showcase-zoom" aria-label="放大当前产品截图"><img id="showcase-image" src="./assets/screenshots/workspace.png" alt="EduAgent 公版对话工作区与网页成果预览" width="1600" height="852" loading="lazy"><span><svg><use href="#expand"/></svg> 查看大图</span></button><div class="showcase-caption"><strong id="showcase-title">对话、工具与成果，在同一个工作区。</strong><p id="showcase-description">复用 DSH 的 Agent 能力，围绕本机资料开展任务，预览结果并继续完善。</p><a id="showcase-doc" href="https://github.com/ECNU/EduAgent/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener noreferrer">查看文档 <svg><use href="#external"/></svg></a></div></div></div>
+  </section>
+
+  <section class="ecosystem-section" id="ecosystem" aria-labelledby="ecosystem-title"><div class="wrap section"><div class="section-label"><span>02 / PLUGIN ECOSYSTEM</span><a href="https://github.com/ECNU/EduAgent/blob/main/docs/PACKAGES.md" target="_blank" rel="noopener noreferrer">插件包维护文档 <svg><use href="#external"/></svg></a></div><div class="section-heading"><h2 id="ecosystem-title">随发行版提供，<br>也为独立复用而构建。</h2><p>插件提供能力，技能组织方法。<br>按自己的工作需求组合，也欢迎把新的能力贡献回来。</p></div>
+<!-- BEGIN GENERATED PLUGINS -->
+<div class="plugin-filter" role="group" aria-label="筛选插件"><button aria-pressed="true" data-filter="all">全部插件 <span>15</span></button><button aria-pressed="false" data-filter="institution">机构接入</button><button aria-pressed="false" data-filter="knowledge">知识与内容</button><button aria-pressed="false" data-filter="desktop">桌面扩展</button></div>
+      <div class="plugin-grid">
+        <article class="plugin-card" data-category="institution" data-package="@eduwork/dsh-oidc">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#key"/></svg><span>IDENTITY &amp; MODELS</span></div>
+          <h3 data-en="Identity &amp; model access">机构登录与模型接入</h3><code>@eduwork/dsh-oidc</code>
+          <p data-en="Sign in to a compatible gateway through your browser, discover models and renew tokens. Supports LiteLLM OAuth and experimental oidc-llm integration.">通过浏览器登录兼容的机构网关，发现模型并自动续期。支持 LiteLLM OAuth 与实验性 oidc-llm 接入。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-oidc/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-oidc/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-oidc" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-oidc">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="knowledge" data-package="@eduwork/dsh-knowledge-studio">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#layers"/></svg><span>MATERIALS TO ARTIFACTS</span></div>
+          <h3 data-en="Knowledge Studio">Knowledge Studio</h3><code>@eduwork/dsh-knowledge-studio</code>
+          <p data-en="Turn materials into reports, presentations, mind maps, quizzes and flashcards, with companion artifact services for Office previews and media creation shared with conversations.">把资料变成报告、演示、思维导图、测验与闪卡；配套成果服务提供 Office 预览和媒体制作，与对话共用。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-knowledge-studio/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-knowledge-studio/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-knowledge-studio" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-knowledge-studio">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="knowledge" data-package="@eduwork/dsh-annotation">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#annotation"/></svg><span>SELECT &amp; DISCUSS</span></div>
+          <h3 data-en="Response annotations">选段批注</h3><code>@eduwork/dsh-annotation</code>
+          <p data-en="Comment on selected passages, keep numbered references and send multiple annotations together using DSH’s composer and drafts.">选中回复片段添加批注，保留来源编号，多条一起发送；复用 DSH 的输入框与草稿。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-annotation/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-annotation/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-annotation" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-annotation">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="knowledge" data-package="@eduwork/dsh-side-chat">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#copy"/></svg><span>ASK IN A SIDE CHAT</span></div>
+          <h3 data-en="Side chat">侧边聊天</h3><code>@eduwork/dsh-side-chat</code>
+          <p data-en="Ask follow-up questions from a message or selection with a snapshot of the source history. Side chats run separately, archive on close and optionally integrate with annotations.">从消息或选区开启侧聊，带着历史快照继续提问；与主会话分别进行，关闭后归档。可与批注插件联动。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-side-chat/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-side-chat/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-side-chat" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-side-chat">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="knowledge" data-package="@eduwork/dsh-decision">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#box"/></svg><span>CLASSIFY &amp; SCORE</span></div>
+          <h3 data-en="Decision tools">决策工具</h3><code>@eduwork/dsh-decision</code>
+          <p data-en="Classify, estimate condition probabilities and score against rubrics through a SystemOne service, with a companion skill. Configure the endpoint, model and authentication before enabling it.">通过 SystemOne 服务按标签分类、判断条件概率或按量表评分，配套决策技能；配置服务地址、模型和认证后启用。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-decision/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-decision/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-decision" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-decision">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="knowledge" data-package="@eduwork/dsh-verymath">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#book"/></svg><span>MATHEMATICS WORKFLOWS</span></div>
+          <h3 data-en="VeryMath research">VeryMath 数学科研</h3><code>@eduwork/dsh-verymath</code>
+          <p data-en="Select official mathematics workflows, check environments, manage a glossary and explore paper dependency graphs. Disabled by default; enable it in Plugins and choose individual skills.">按需选择官方数学工作流程，检查环境、维护术语库和查看论文依赖图。默认关闭，在插件页启用后可逐项选择技能。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-verymath/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-verymath/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-verymath" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-verymath">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="knowledge" data-package="@eduwork/dsh-literature">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#book"/></svg><span>RESEARCH WORKFLOW</span></div>
+          <h3 data-en="Literature search">文献检索</h3><code>@eduwork/dsh-literature</code>
+          <p data-en="Search DBLP and arXiv, retrieve BibTeX and available full text, and bring research sources into your next task.">检索 DBLP、arXiv 文献，获取 BibTeX 与可用全文，把研究资料接入后续任务。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-literature/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-literature/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-literature" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-literature">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="knowledge" data-package="@eduwork/dsh-memory">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#memory"/></svg><span>CONTEXT &amp; MEMORY</span></div>
+          <h3 data-en="Local memory">本地记忆</h3><code>@eduwork/dsh-memory</code>
+          <p data-en="Manage local memory and search past conversations so new tasks can pick up existing context. Memories are managed on your machine.">管理本地记忆、检索历史对话，让后续任务接得上已有背景。记忆在本机管理。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-memory/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-memory/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-memory" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-memory">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="desktop" data-package="@eduwork/dsh-mail">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#mail"/></svg><span>CONNECTED TOOLS</span></div>
+          <h3 data-en="Mail assistant">邮件助手</h3><code>@eduwork/dsh-mail</code>
+          <p data-en="Search mail over IMAP and send via SMTP with authorization. Turn on new-mail reminders to see the sender, subject and a short excerpt without marking messages as read.">通过 IMAP 查信、经授权用 SMTP 发信。可在设置中开启新邮件提醒，查看发件人、主题和正文片段，不改变邮件已读状态。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-mail/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-mail/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-mail" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-mail">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="desktop" data-package="@eduwork/dsh-calendar">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#book"/></svg><span>CALENDAR &amp; SCHEDULE</span></div>
+          <h3 data-en="Calendar &amp; schedule">日历与日程</h3><code>@eduwork/dsh-calendar</code>
+          <p data-en="Plan events, recurrences and reminders in month or week view, or add an event in chat. Import, export or subscribe to ICS calendars. Connecting an institutional calendar adds teaching weeks and an academic-year overview.">在月历或周历安排日程、设置重复与提醒，也可在对话中添加日程。支持 ICS 导入、导出和订阅；接入机构校历后可查看教学周和学年总览。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/dsh-plugins/calendar/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/dsh-plugins/calendar/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-calendar" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-calendar">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="desktop" data-package="@eduwork/dsh-desktop-pet">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#pet"/></svg><span>DESKTOP COMPANION</span></div>
+          <h3 data-en="Desktop pet">桌面宠物</h3><code>@eduwork/dsh-desktop-pet</code>
+          <p data-en="Choose a companion in Settings to see task updates and plugin notifications on your desktop. To show new mail, also enable reminders in the mail assistant.">让桌宠提示任务状态和插件通知，例如新邮件。在设置中开启桌宠、选择形象；邮件提醒在邮件助手中单独开启。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-desktop-pet/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-desktop-pet/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-desktop-pet" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-desktop-pet">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="desktop" data-package="@eduwork/dsh-external-agents">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#people"/></svg><span>DELEGATE TO LOCAL AGENTS</span></div>
+          <h3 data-en="External agents">外部智能体</h3><code>@eduwork/dsh-external-agents</code>
+          <p data-en="Connect local Codex, Cursor or other ACP agents and delegate tasks from a conversation. Disabled by default; enable it and configure connections from the Plugins page.">连接本机 Codex、Cursor 或其他 ACP 智能体，在对话中委派任务。默认关闭，可在插件页启用并配置连接。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-external-agents/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-external-agents/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-external-agents" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-external-agents">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="desktop" data-package="@eduwork/dsh-remote-access">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#remote"/></svg><span>CONTINUE FROM ANYWHERE</span></div>
+          <h3 data-en="Remote access">远程访问</h3><code>@eduwork/dsh-remote-access</code>
+          <p data-en="Pair a phone or another computer to continue a desktop conversation and handle approvals in its browser. Configure and test a relay first; institutional editions can provide a relay and account sign-in.">通过中继配对手机或另一台电脑，在浏览器里继续本机会话、处理审批。公版需先配置并测试中继；机构发行版可预设中继和账号登录。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-remote-access/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-remote-access/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-remote-access" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-remote-access">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="desktop" data-package="@eduwork/dsh-message-edit">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#annotation"/></svg><span>EDIT &amp; CONTINUE</span></div>
+          <h3 data-en="Message editing">消息编辑</h3><code>@eduwork/dsh-message-edit</code>
+          <p data-en="Edit a sent message and continue from that turn, keeping the original conversation in the archive. Initially enabled; disable it in Plugins.">编辑已发送的消息并从这一轮继续，原会话保留在归档中。默认启用，可在插件页关闭。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-message-edit/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-message-edit/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-message-edit" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-message-edit">npm ↗</a></div>
+        </article>
+        <article class="plugin-card" data-category="desktop" data-package="@eduwork/dsh-auto-approval">
+          <div class="plugin-card-top"><svg aria-hidden="true"><use href="#key"/></svg><span>REVIEW &amp; CONFIRM</span></div>
+          <h3 data-en="Automatic approval">自动审批</h3><code>@eduwork/dsh-auto-approval</code>
+          <p data-en="Review command and file-tool escalation requests under a dedicated permission preset, asking you when uncertain. Disabled by default; requires a decision service and permission preset.">在指定权限模式下审查命令与文件工具的越界申请，拿不准时交给用户确认。默认关闭，需配置决策服务及权限预设。</p>
+          <div><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-auto-approval/README.md" data-href-en="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-auto-approval/README_EN.md" target="_blank" rel="noopener noreferrer">文档与源码 <svg aria-hidden="true"><use href="#arrow"/></svg></a><a href="https://www.npmjs.com/package/@eduwork/dsh-auto-approval" target="_blank" rel="noopener noreferrer" aria-label="npm: @eduwork/dsh-auto-approval">npm ↗</a></div>
+        </article>
+      </div><p class="plugin-count" id="plugin-count" role="status">展示 15 个插件 · 具体运行条件与兼容范围见各插件文档</p>
+<!-- END GENERATED PLUGINS -->
+<div class="contribute-plugin"><span>发现了好用的技能或 DSH 插件？</span><a href="https://github.com/ECNU/EduAgent/issues/126" target="_blank" rel="noopener noreferrer">推荐 Skills <svg><use href="#external"/></svg></a><a href="https://github.com/ECNU/EduAgent/issues/127" target="_blank" rel="noopener noreferrer">推荐 DSH 插件 <svg><use href="#external"/></svg></a></div>
+  </div></section>
+
+  <section class="section wrap" id="privacy" aria-labelledby="privacy-title">
+    <div class="section-label"><span>03 / DATA &amp; PRIVACY</span><a href="https://github.com/ECNU/EduAgent/blob/main/dsh-host/distribution-policy.mjs" target="_blank" rel="noopener noreferrer">查看公版上报策略源码 <svg><use href="#external"/></svg></a></div>
+    <div class="section-heading"><h2 id="privacy-title">数据与隐私</h2><p>公版已关闭额外上报。<br>正常服务调用的数据边界同样需要了解。</p></div>
+    <div class="project-principles">
+      <article><span>01</span><h3>四类额外上报已关闭</h3><p>公版关闭 DSH 的额外会话日志、产品操作与设备埋点、插件清单及官方会话反馈上传。装配策略随启动和配置重载生效，无需用户另行关闭。</p></article>
+      <article><span>02</span><h3>服务调用按任务发送</h3><p>会话与记忆在本机管理。远程模型、搜索、邮件、媒体等服务仍会收到任务所需数据；其数据规则及第三方插件行为需分别核对。</p></article>
+      <article><span>03</span><h3>诊断文件自主分享</h3><p>导出诊断 ZIP 或 Session log 不会自动提交给维护者。会话日志可能包含对话和工具结果，分享前请检查内容。</p></article>
+    </div>
+    <p>上述策略不改变正常 API 请求；模型协议仍可能携带请求标识，不代表完全匿名。</p>
+    <div class="contribute-plugin"><span>了解数据使用范围与诊断说明</span><a href="https://github.com/ECNU/EduAgent#数据与隐私" data-href-en="https://github.com/ECNU/EduAgent/blob/main/README_EN.md#data-and-privacy" target="_blank" rel="noopener noreferrer">阅读完整说明 <svg><use href="#arrow"/></svg></a></div>
+  </section>
+
+  <section class="section wrap" id="institutions" aria-labelledby="institutions-title"><div class="section-label"><span>04 / INSTITUTIONAL ADOPTION</span><a href="https://github.com/ECNU/EduAgent/blob/main/docs/EDITIONS.md" target="_blank" rel="noopener noreferrer">发行版与扩展边界 <svg><use href="#external"/></svg></a></div><div class="institution-layout"><div class="institution-copy"><h2 id="institutions-title">连接你们的服务，<br>共享我们的积累。</h2><p>机构可以从公共发行版出发，连接已有模型平台，追加校内服务插件与专用技能，保留自己的品牌和更新渠道。</p><p>只需模型接入时，通过配置即可开始；需要专属业务能力时，再增加对应插件。</p><a class="button" href="https://github.com/ECNU/EduAgent/tree/main/config/desktop/examples" target="_blank" rel="noopener noreferrer">从配置示例开始 <svg><use href="#arrow"/></svg></a></div><div class="institution-paths"><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-oidc/docs/gateway-auth/litellm-setup.md" target="_blank" rel="noopener noreferrer"><span>01</span><div><h3>已有 LiteLLM</h3><p>复用原生 OAuth、组织授权与模型目录。</p></div><svg><use href="#external"/></svg></a><a href="https://github.com/ECNU/EduAgent/blob/main/packages/dsh-oidc/docs/gateway-auth/oidc-llm-draft.md" target="_blank" rel="noopener noreferrer"><span>02</span><div><h3>自建模型平台</h3><p>参与 oidc-llm 草案讨论，推进多客户端互通。</p></div><svg><use href="#external"/></svg></a><a href="https://github.com/ECNU/EduAgent-ECNU" target="_blank" rel="noopener noreferrer"><span>03</span><div><h3>需要机构发行版</h3><p>参考 EduAgent@ECNU 的配置、插件与服务组合。</p></div><svg><use href="#external"/></svg></a></div></div></section>
+
+  <section class="roadmap-section wrap" id="roadmap" aria-labelledby="roadmap-title"><div class="roadmap-heading"><div><span class="section-label">05 / WHAT'S NEXT</span><h2 id="roadmap-title">下一步，一起决定。</h2><p>具体需求在 Issue 中展开，方案通过讨论和原型逐步完善。</p></div><a class="button" href="https://github.com/ECNU/EduAgent/issues/95" target="_blank" rel="noopener noreferrer">Roadmap ↗ <svg><use href="#external"/></svg></a></div></section>
+
+  <section class="section wrap community-section" id="community" aria-labelledby="community-title"><div class="section-label"><span>06 / BUILT TOGETHER</span><span id="data-date">GitHub 公开数据</span></div><div class="section-heading"><h2 id="community-title">项目的成长，<br>来自每一位参与者。</h2><p>一份关注、一次讨论、一项改进。<br>让教育场景里的共同需求，成为可以共享的成果。</p></div><div class="community-grid">
+    <div class="star-panel"><div class="panel-heading"><div><svg><use href="#star"/></svg><h3>Star 趋势</h3></div><div class="chart-range" role="group" aria-label="Star 图表时间范围"><button data-range="all" aria-pressed="true">全部</button><button data-range="14" aria-pressed="false">近 14 天</button></div></div><div class="chart-total"><strong data-stat="stars">—</strong><span>GitHub Stars</span><a href="https://github.com/ECNU/EduAgent/stargazers" target="_blank" rel="noopener noreferrer" aria-label="查看 Star 用户"><svg><use href="#external"/></svg></a></div><div id="star-chart" class="star-chart"><p>正在读取项目数据…</p></div><p class="chart-footnote">按 GitHub 每日 Star 历史汇总</p></div>
+    <div class="participate-panel"><div class="panel-heading"><div><svg><use href="#people"/></svg><h3>一起建设 EduAgent</h3></div></div><p class="participate-intro">从一个实际需求开始，也可以贡献代码、文档与使用经验。</p><div class="participate-links">
+      <a href="https://github.com/ECNU/EduAgent/issues" target="_blank" rel="noopener noreferrer"><span class="participate-number">01</span><div><strong>提出需求与建议</strong><p>分享你的场景，让改进有真实的起点。</p></div><svg><use href="#arrow"/></svg></a>
+      <a href="https://github.com/ECNU/EduAgent/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer"><span class="participate-number">02</span><div><strong>参与代码与文档</strong><p>了解贡献方式，认领适合自己的任务。</p></div><svg><use href="#arrow"/></svg></a>
+      <a href="https://github.com/ECNU/EduAgent/issues/95" target="_blank" rel="noopener noreferrer"><span class="participate-number">03</span><div><strong>共建 Roadmap</strong><p>一起讨论下一步的功能与架构方向。</p></div><svg><use href="#arrow"/></svg></a>
+    </div></div>
+  </div><details class="data-source"><summary>数据来源与统计口径</summary><p>Star 与版本来自 GitHub 公开接口，页面显示本次更新的数据快照。Star 曲线按 GitHub 提供的每日统计累计，可能与当前 Star 总数存在差异。Roadmap 与需求进展请在 GitHub 参与讨论。</p><a href="https://github.com/ECNU/EduAgent" target="_blank" rel="noopener noreferrer">https://github.com/ECNU/EduAgent</a></details>
+    <div class="community-cta"><div><h3>把你的使用场景，带进下一次改进。</h3><p>欢迎分享需求、推荐技能与插件，或直接参与代码和文档贡献。</p></div><a class="button primary" href="https://github.com/ECNU/EduAgent/issues/new/choose" target="_blank" rel="noopener noreferrer">发起讨论 <svg><use href="#arrow"/></svg></a></div>
+  </section>
+</main>
+<footer><div class="footer-main wrap"><div><a class="brand" href="#"><img data-theme-logo src="./assets/eduwork.svg" width="30" height="30" alt=""><span>EduAgent.</span></a><p>开放的教育 Agent 工作台。</p><small>基于 <a href="https://github.com/deepseek-ai/deepseek-harness" target="_blank" rel="noopener noreferrer">DeepSeek Harness</a> 构建 · Mulan PSL v2</small></div><div class="footer-column"><strong>项目</strong><a href="https://github.com/ECNU/EduAgent" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://github.com/ECNU/EduAgent/releases" target="_blank" rel="noopener noreferrer">版本记录</a><a href="https://github.com/ECNU/EduAgent/issues/95" target="_blank" rel="noopener noreferrer">Roadmap</a></div><div class="footer-column"><strong>开始使用</strong><a href="#privacy">数据与隐私</a><a href="https://github.com/ECNU/EduAgent/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener noreferrer">使用指南</a><a href="https://github.com/ECNU/EduAgent/blob/main/docs/BUILD.md" target="_blank" rel="noopener noreferrer">源码构建</a><a href="https://github.com/ECNU/EduAgent/blob/main/docs/CONFIGURATION.md" target="_blank" rel="noopener noreferrer">配置与接入</a></div><div class="footer-column"><strong>社区与实践</strong><a href="https://github.com/ECNU/EduAgent/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">贡献指南</a><a href="https://aitools.ecnu.edu.cn/eduwork/" target="_blank" rel="noopener noreferrer">EduAgent@ECNU</a><a href="https://github.com/ECNU/EduAgent/issues" target="_blank" rel="noopener noreferrer">讨论与反馈</a></div></div><div class="footer-bottom wrap"><span>© 2026 EduAgent</span><span>开放源码 · 共同建设</span></div></footer>
+<dialog id="image-dialog" aria-label="产品截图大图"><button class="icon-button" data-close aria-label="关闭大图"><svg><use href="#close"/></svg></button><img id="lightbox-image" src="./assets/screenshots/workspace.png" alt=""><p id="lightbox-caption"></p></dialog>
+<dialog id="download-dialog" aria-labelledby="download-title"><div class="dialog-top"><img data-theme-logo src="./assets/eduwork.svg" width="36" height="36" alt=""><button class="icon-button" data-close aria-label="关闭下载窗口"><svg><use href="#close"/></svg></button></div><span class="section-label">DESKTOP RELEASE</span><h2 id="download-title">下载 EduAgent <span data-stat="release">稳定版</span></h2><p>开源桌面客户端，连接你选择的模型服务。</p><div class="download-options"><a id="download-windows" href="https://github.com/ECNU/EduAgent/releases/latest" target="_blank" rel="noopener noreferrer"><svg><use href="#download"/></svg><strong>Windows x64</strong><span>setup.zip 安装包</span><small id="windows-size">查看最新 Release</small></a><a id="download-mac" href="https://github.com/ECNU/EduAgent/releases/latest" target="_blank" rel="noopener noreferrer"><svg><use href="#download"/></svg><strong>macOS Apple Silicon</strong><span>macOS 15+ · DMG</span><small id="mac-size">查看最新 Release</small></a><a id="download-mac-intel" hidden href="https://github.com/ECNU/EduAgent/releases/latest" target="_blank" rel="noopener noreferrer"><svg><use href="#download"/></svg><strong>macOS Intel</strong><span>macOS 15+ · DMG</span><small id="mac-intel-size">查看最新 Release</small></a></div><p class="download-note">公版不附带模型额度。首次使用请配置个人模型服务，或连接兼容的机构账号。</p><div class="dialog-links"><a href="https://github.com/ECNU/EduAgent/releases/latest" target="_blank" rel="noopener noreferrer">发布说明 ↗</a><a href="https://github.com/ECNU/EduAgent/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener noreferrer">使用指南 ↗</a></div></dialog>
+</body>
+</html>

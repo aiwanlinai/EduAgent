@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo-mark.png" width="72" height="72" alt="EduAgent 标识">
+  <img src="assets/eduagent/mark.svg" width="72" height="72" alt="EduAgent 标识">
 </p>
 
 <h1 align="center">EduAgent</h1>
@@ -8,7 +8,7 @@
 
 <div align="center">
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-3DA66B?style=flat-square)](LICENSING.md) [![DSH: 0.2.3-alpha.3](https://img.shields.io/badge/DSH-0.2.3--alpha.3-4169e1?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness) [![Deploy: 私有化](https://img.shields.io/badge/deploy-%E7%A7%81%E6%9C%89%E5%8C%96-9f2636?style=flat-square)](#安装与使用) [![Status: Preview](https://img.shields.io/badge/status-v0.1.0--preview-orange?style=flat-square)](ROADMAP.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-3DA66B?style=flat-square)](LICENSING.md) [![DSH: 0.2.2](https://img.shields.io/badge/DSH-0.2.2-4169e1?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness) [![Deploy: 私有化](https://img.shields.io/badge/deploy-%E7%A7%81%E6%9C%89%E5%8C%96-9f2636?style=flat-square)](#安装与使用) [![Status: Preview](https://img.shields.io/badge/status-v0.1.0--preview-orange?style=flat-square)](ROADMAP.md)
 
 **简体中文** | [English](README_EN.md)
 
@@ -69,13 +69,13 @@ DSH 提供 Agent 运行时与插件体系（"everything-is-a-plugin" 架构）�
 
 | 插件 | 能做什么 | 状态 |
 | --- | --- | --- |
-| 机构登录与模型接入 | 通过浏览器登录学校统一认证，发现模型并自动续期；支持私有化模型服务接入 | 已上线 |
+| 机构登录与模型接入 | 通过浏览器登录学校统一认证，发现模型并自动续期；支持私有化模型服务接入 | 开发中 |
 | 知识问答（AI 知识空间对接） | 把学校文档变成可提问、可引证的知识库，答案逐句指回原文；复用万麟 AI 知识空间能力 | 已上线 |
-| 备课与教学创作（EasyClass 对接） | 输入主题生成课件、教案与测验，覆盖智能备课到学情分析链路；复用 EasyClass 易课堂能力 | 已上线 |
-| 面试实训（AI 面试对接） | 对话、视频、数字人三种面试形式模拟练习，生成分维度评估报告；复用 AI 面试实训平台能力 | 已上线 |
-| 文献与资料检索 | 检索 DBLP、arXiv 文献，获取 BibTeX 与可用全文，把研究资料接入后续任务 | 已上线 |
-| 本地记忆 | 管理本地记忆、检索历史对话，让后续任务接得上已有背景；记忆在本机管理 | 已上线 |
-| 成果自动归集 | 学生上传至个人空间，智能体按预设规则自动抓取、分类、整理，按专业自动归类 | 已上线 |
+| 备课与教学创作（EasyClass 对接） | 输入主题生成课件、教案与测验，覆盖智能备课到学情分析链路；复用 EasyClass 易课堂能力 | 开发中 |
+| 面试实训（AI 面试对接） | 对话、视频、数字人三种面试形式模拟练习，生成分维度评估报告；复用 AI 面试实训平台能力 | 规划中 |
+| 文献与资料检索 | 检索 DBLP、arXiv 文献，获取 BibTeX 与可用全文，把研究资料接入后续任务 | 规划中 |
+| 本地记忆 | 管理本地记忆、检索历史对话，让后续任务接得上已有背景；记忆在本机管理 | 规划中 |
+| 成果自动归集 | 学生上传至个人空间，智能体按预设规则自动抓取、分类、整理，按专业自动归类 | 开发中 |
 
 外部模型和业务服务需自行配置；发行包不附带模型额度或私人凭据。
 
@@ -92,8 +92,6 @@ npx @deepseek-ai/dsh web
 ```
 
 默认在 `http://127.0.0.1:3080` 打开 Web 界面。从源码运行见 [DSH 构建指南](https://github.com/deepseek-ai/deepseek-harness)。
-
-**版本兼容说明**：EduAgent 当前钉定 DSH `0.2.3-alpha.3`（与发行包内置版本一致）。DSH 上游处于 developer preview 阶段，`latest` 通道为 `0.3.0-rc.1`，上游明示可能存在兼容性破坏变更；升级 DSH 版本前请先在测试环境验证插件与技能兼容性，勿直接跟随 `latest`。
 
 ### 2. 接入 EduAgent 发行配置
 
@@ -119,7 +117,7 @@ EduAgent 发行版提供教育场景的预置插件与技能组合。发行包�
 - **政采支持**：可提供软件著作权证书、招标参数文档与建设方案，支持政府采购与校内采购流程。
 - **商务咨询**：杭州万麟数潮信息技术有限公司。
 
-欢迎贡献代码、插件、技能、文档和使用经验，见[贡献指南](CONTRIBUTING.md)。需求与反馈请提交 [Issue](https://github.com/aiwanlinai/EduAgent/issues)。
+欢迎贡献代码、插件、技能、文档和使用经验，见[贡献指南](CONTRIBUTING.md)。需求与反馈请提交 [Issue](https://github.com/aiwanlin/eduagent/issues)。
 
 ## 详细文档
 

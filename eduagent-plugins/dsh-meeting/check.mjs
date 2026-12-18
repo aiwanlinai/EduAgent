@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {createRequire} from 'node:module';
+const load=createRequire(new URL('../../dist/EduWork-0.4.15/EduWork/resources/product/d/package.json',import.meta.url));
+const React=load('react'),{renderToStaticMarkup}=load('react-dom/server');
+let registered, component;
+vm.runInNewContext(readFileSync('client.js','utf8'),{window:{__ModuleLoader__:{load:x=>registered=x}},location:{origin:'http://localhost'}});
+assert.equal(registered.id,JSON.parse(readFileSync('package.json')).name);
+registered.factory(load).apply({effect:f=>f(),locale:{register(){},bind:()=>x=>x},slots:{inject:(name,cb)=>cb(),register:(spec,c)=>{assert.equal(spec.name,'conversation.input.right');component=c}}});
+const html=renderToStaticMarkup(React.createElement(component,{useInput:f=>f({draft:''}),t:x=>x}));
+assert.match(html,/本地 · Whisper/);assert.match(html,/云端 · 豆包/);assert.match(html,/disabled="" class="emGo">start/);
+for(const lang of ['zh','en'])assert.ok(JSON.parse(readFileSync(`locale/${lang}.json`)).meta.title);
+console.log('Loader contract, React SSR, consent gate and locales OK');

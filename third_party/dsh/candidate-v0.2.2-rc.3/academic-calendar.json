@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-academic-calendar",
+  "version": "0.1.1",
+  "repository": "https://github.com/ECNU/EduAgent",
+  "commit": "a8f8a490f5ebb98493d5570ec20e5bc51b8702ea",
+  "publicationStatus": "published",
+  "tarballSHA256": "eaaf25a935e4a5afce69ea38224f36d0d73fdc001054509554c46a7ad491c5ec",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-academic-calendar/-/dsh-academic-calendar-0.1.1.tgz",
+    "integrity": "sha512-BQZ2DWRROurP27P9w1xar/FGbmSGlNxOqp27aHm0MV42GqnOdzpzz7DnMIUnkiYoCAI7wfBHeY37l0oL6S0cwQ==",
+    "shasum": "6535d4ed2b6a81507e19a6c6d1fdaced6d4c5089"
+  }
+}

@@ -1,0 +1,297 @@
+{
+  "platform": "windows",
+  "generatedFrom": "stage declarations in scripts/lib/*-stages.mjs",
+  "stages": 16,
+  "maxParallelism": 4,
+  "waves": [
+    {
+      "wave": 0,
+      "stages": [
+        "source-audit",
+        "native-inputs"
+      ]
+    },
+    {
+      "wave": 1,
+      "stages": [
+        "upstream",
+        "runtime",
+        "source-dependencies",
+        "electron-tools"
+      ]
+    },
+    {
+      "wave": 2,
+      "stages": [
+        "host-adapter",
+        "source-clients",
+        "electron"
+      ]
+    },
+    {
+      "wave": 3,
+      "stages": [
+        "product",
+        "shell"
+      ]
+    },
+    {
+      "wave": 4,
+      "stages": [
+        "native-install"
+      ]
+    },
+    {
+      "wave": 5,
+      "stages": [
+        "desktop"
+      ]
+    },
+    {
+      "wave": 6,
+      "stages": [
+        "accept"
+      ]
+    },
+    {
+      "wave": 7,
+      "stages": [
+        "installer"
+      ]
+    },
+    {
+      "wave": 8,
+      "stages": [
+        "publish"
+      ]
+    }
+  ],
+  "detail": [
+    {
+      "name": "source-audit",
+      "description": "Verify the public source and institution pin",
+      "requires": [],
+      "dependsOn": [],
+      "outputs": [
+        "source-audit"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "upstream",
+      "description": "Fetch the pinned DSH source",
+      "requires": [
+        "source-audit"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "upstream"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "runtime",
+      "description": "Install the candidate DSH npm Runtime",
+      "requires": [
+        "source-audit"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "runtime"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "source-dependencies",
+      "description": "Install locked npm plugins and product build dependencies",
+      "requires": [
+        "source-audit"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "dependencies"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "host-adapter",
+      "description": "Adapt the pinned native Host",
+      "requires": [
+        "upstream"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "host"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "source-clients",
+      "description": "Build product-owned extensions against published npm packages",
+      "requires": [
+        "source-audit",
+        "runtime",
+        "source-dependencies"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "source"
+      ],
+      "mutableOutputs": [],
+      "clean": [
+        "source-report"
+      ]
+    },
+    {
+      "name": "product",
+      "description": "Assemble npm plugins, product extensions and the optional edition",
+      "requires": [
+        "source-audit",
+        "runtime",
+        "source-dependencies",
+        "source-clients",
+        "host-adapter"
+      ],
+      "dependsOn": [],
+      "outputs": [],
+      "mutableOutputs": [
+        "product"
+      ],
+      "clean": []
+    },
+    {
+      "name": "electron-tools",
+      "description": "Install the candidate Electron tooling",
+      "requires": [
+        "source-audit"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "desktop-tools"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "electron",
+      "description": "Verify the candidate Electron runtime",
+      "requires": [
+        "electron-tools"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "electron"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "shell",
+      "description": "Build the pinned DSH Electron shell",
+      "requires": [
+        "upstream",
+        "runtime",
+        "host-adapter",
+        "electron-tools"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "shell"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "native-inputs",
+      "description": "Windows x64 native inputs",
+      "requires": [],
+      "dependsOn": [],
+      "outputs": [
+        "inputs"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "native-install",
+      "description": "Install native inputs into the product",
+      "requires": [
+        "product",
+        "native-inputs"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "product/desktop-resources.json"
+      ],
+      "mutableOutputs": [
+        "product/r"
+      ],
+      "clean": []
+    },
+    {
+      "name": "desktop",
+      "description": "Desktop candidate assembly and portable ZIP",
+      "requires": [
+        "shell",
+        "electron",
+        "product",
+        "native-install"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "desktop"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "accept",
+      "description": "Packaged launch acceptance",
+      "requires": [
+        "desktop"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "gui"
+      ],
+      "mutableOutputs": [
+        "unpacked",
+        "evidence-public"
+      ],
+      "clean": []
+    },
+    {
+      "name": "installer",
+      "description": "Build and accept public Windows installer",
+      "requires": [
+        "accept",
+        "upstream"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "installer"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "publish",
+      "description": "Release ZIP, delta updates, receipt and update manifest",
+      "requires": [
+        "accept",
+        "installer"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "publish"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    }
+  ]
+}

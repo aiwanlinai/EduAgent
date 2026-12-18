@@ -1,0 +1,258 @@
+// Render all three compiled clients together. Synthetic RPC responses only, no installed desktop or user profile.
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { mkdir } from 'node:fs/promises'
+
+const runtime = process.env.EDUWORK_TEST_RUNTIME
+const source = process.env.EDUWORK_TEST_CLIENTS || fileURLToPath(new URL('../../..', import.meta.url))
+const out = process.env.EDUWORK_ABOUT_EVIDENCE
+const { chromium } = createRequire(join(runtime, 'package.json'))('playwright-core')
+const browser = await chromium.launch({ channel: 'msedge', headless: true })
+const errors = []
+if (out) await mkdir(out, { recursive: true })
+async function fixture(options = {}) {
+  const page = await browser.newPage({ viewport: { width: 830, height: 760 } })
+  page.setDefaultTimeout(5000)
+  page.on('pageerror', e => errors.push(e.message))
+  const darkTokens = options.dark ? `:root{--dsw-alias-bg-layer-1:#232324;--dsw-alias-bg-layer-2:#1d1d1f;--dsw-alias-bg-layer-3:#2a2a2c;--dsw-alias-border-l2:#ffffff1f;--dsw-alias-label-primary:#f5f5f5;--dsw-alias-label-secondary:#cfd3d6;--dsw-alias-label-tertiary:#9ea3a8;--dsw-alias-state-business-primary:#7aaaff;--dsw-alias-label-primary-foreground:#0f1115;--dsw-alias-state-success-primary:#22c55e;--dsw-alias-state-error-primary:#f25a5a;}body{background:#18181a;color:#f5f5f5}` : ''
+  await page.setContent(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>
+    body{margin:0;font:14px "Microsoft YaHei UI",sans-serif;color:#20232a}
+    button{font-family:inherit}main{padding:30px 36px}textarea{position:absolute;left:3px;top:4px;width:4px;height:24px;opacity:0}
+    ${darkTokens}
+  </style><body><textarea></textarea><div id="sidebar"></div><main></main><div id="login" role="dialog" aria-modal="true">登录</div></body></html>`)
+  for (const lib of ['react', 'react-dom']) await page.addScriptTag({ path: join(runtime, 'node_modules', lib, 'umd', lib + '.production.min.js') })
+  await page.evaluate(() => {
+    window.clients = []
+    window.__ModuleLoader__ = { load: entry => window.clients.push(entry.factory(name => {
+      if (name === 'react') return React
+      if (name === 'react-dom') return ReactDOM
+      throw new Error(name)
+    })) }
+  })
+  for (const folder of ['client-ui-component-inventory', 'workbench-native', 'user-guide']) {
+    await page.addScriptTag({ path: join(source, 'dsh-plugins', folder, 'lib/client.js') })
+  }
+  await page.evaluate(async options => {
+    window.fetch = async () => ({ ok: true, json: async () => ({ highlights: options.highlights }) })
+    const h = React.createElement
+    const registry = new Map()
+    const slots = {
+      inject: (_, register) => register(),
+      register: (info, component) => {
+        registry.set(info.id || info.name, { ...info, component })
+        return () => registry.delete(info.id || info.name)
+      },
+    }
+    const renderSlot = (name, props) => {
+      if (name === 'settings.about.brand') return h('div', { 'aria-hidden': true, style: { width: 56, height: 56, borderRadius: 13, background: 'var(--accent)', color: '#fff', fontSize: 38, textAlign: 'center' } }, 'E')
+      const entry = registry.get(name)
+      return entry && h(entry.component, { renderSlot, t: key => dictionary[key], ...entry.inject?.(), ...props })
+    }
+    const version = options.version || '0.4.16'
+    const value = { tourSeen: options.seen ?? true, lastHighlights: options.last }
+    window.calls = []
+    window.writes = []
+    const form = { getSnapshot: () => ({ value }), subscribe: () => () => {}, set: async (key, next) => { window.writes.push([key, next]); value[key] = next } }
+    const ok = value => ({ ok: true, value })
+    const receipt = { available: true, sourceVersion: '0.4.15', createdAt: '2026-12-12', legacyExists: true, legacyDir: 'old-copy',
+      programDir: 'new-program', dataDir: 'new-data', workspacesMissing: [], workspacesMoved: [],
+      workspacesMissingTotal: options.missing || 0, showOnStartup: options.migrated || false }
+    const update = { enabled: true, state: 'up_to_date', canToggle: true, policy: 'stable', ...options.update }
+    let portableMigration = options.portableMigration ? { ...options.portableMigration } : undefined
+    let openedAboutCount = 0
+    const settingsStore = { create: () => ({ actions: { openSection: section => {
+      if (section === 'about') {
+        openedAboutCount++
+        document.querySelector('[data-about-migration]')?.closest('div')?.setAttribute('data-eduwork-about', 'true')
+        window.about()
+      }
+    } } }) }
+    slots.entries = name => name === 'sidebar.settings' && options.withSettingsNav ? [{ store: settingsStore }] : []
+    const remote = {
+      $mount: async () => () => {},
+      productComponents: { list: async () => options.failed ? { ok: false } : ok({
+        release: { productName: 'EduAgent', productVersion: version, platform: 'win32-x64', dataLayout: options.dataLayout || 'installed', distributionMode: 'desktop-release' },
+        components: [{ id: 'electron', category: 'runtime', status: 'ready', version: '44', source: 'release-bundled', metadata: [], dependencies: [], consumers: [] }],
+      }) },
+      workbench: {
+        migrationNotice: async ({ action, target }) => {
+          window.calls.push(target || action)
+          if (action === 'dismiss-migration-notice') receipt.showOnStartup = false
+          return ok({ ...receipt })
+        },
+        desktop: async action => {
+          window.calls.push(action)
+          if (action === 'use-development-updates') update.policy = 'development'
+          if (action === 'disable-software-updates') update.enabled = false
+          if (action === 'download-portable-migration' && portableMigration) {
+            portableMigration = { ...portableMigration, state: 'downloading', busy: true, downloadedBytes: 44564480, totalBytes: 178257920, cancellable: true }
+          }
+          if (action === 'cancel-portable-migration' && portableMigration) {
+            portableMigration = { ...portableMigration, state: 'available', busy: false, cancellable: false }
+          }
+          return ok({ shell: 'electron', version, update: { ...update }, portableMigration: portableMigration ? { ...portableMigration } : undefined,
+            contentUpdate: { enabled: true, state: 'current', configuration: true, skills: true, configurationRevision: 12 } })
+        },
+      },
+    }
+    window.setPortableMigration = next => { portableMigration = next ? { ...next } : undefined }
+    window.openedAboutCount = () => openedAboutCount
+    let dictionary
+    const ctx = { slots, remote, effect: fn => fn(), inject: (names, cb) => { if (names.length === 1 && names[0].startsWith('remote.')) cb(ctx) },
+      locale: { register: (_, dict) => { dictionary = dict['zh-CN'] || dict.zh }, bind: () => key => dictionary[key] },
+      configForms: { get: () => form } }
+    for (const client of window.clients) await client.apply(ctx)
+    await new Promise(r => setTimeout(r, 0))
+    ReactDOM.createRoot(document.querySelector('#sidebar')).render(renderSlot('eduwork-updates'))
+    const main = ReactDOM.createRoot(document.querySelector('main'))
+    window.about = () => main.render(renderSlot('about'))
+  }, options)
+  return page
+}
+try {
+  const page = await fixture()
+  await page.waitForTimeout(1450)
+  assert.equal(await page.locator('aside').count(), 0)
+  await page.locator('#login').evaluate(el => el.remove())
+  await page.locator('[data-upgrade-intro]').waitFor()
+  await page.getByText('知道了').click()
+  assert.deepEqual(await page.evaluate(() => window.writes), [['lastHighlights', '0.4.16']])
+  await page.evaluate(() => window.about())
+  await page.getByText(/Windows 安装版/).waitFor()
+  if (out) await page.screenshot({ path: join(out, 'about.png') })
+  await page.getByRole('button', { name: '体验新功能' }).click()
+  await page.getByRole('dialog', { name: '更新入口搬到了「关于」' }).waitFor()
+  await page.keyboard.press('ArrowRight')
+  await page.getByText('按自己的节奏更新').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '检查更新', exact: true }).click()
+  await page.getByRole('radio', { name: '开发预览版' }).click()
+  await page.locator('[data-content-summary]').click()
+  await page.getByText(/配置 r12/).waitFor()
+  await page.locator('[data-about-migration] summary').click()
+  await page.getByRole('button', { name: '打开旧版保留目录' }).click()
+  await page.getByRole('switch', { name: '自动检查更新' }).click()
+  const calls = await page.evaluate(() => window.calls)
+  for (const name of ['check-updates', 'use-development-updates', 'legacy', 'disable-software-updates']) assert.ok(calls.includes(name), name)
+  await page.setViewportSize({ width: 400, height: 720 })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 400)
+  await page.close()
+  for (const missing of [0, 2]) {
+    const migrated = await fixture({ migrated: true, missing })
+    await migrated.waitForTimeout(1300)
+    assert.equal(await migrated.locator('aside').count(), 0)
+    await migrated.locator('#login').evaluate(el => el.remove())
+    await migrated.getByText(missing ? /有 2 个工作区未找到/ : /旧版目录已保留/).waitFor()
+    assert.equal(await migrated.getByText('old-copy').count(), 0)
+    if (out && !missing) await migrated.screenshot({ path: join(out, 'migration.png') })
+    await migrated.getByText('查看详情').click()
+    await migrated.getByText('old-copy').waitFor()
+    await migrated.getByText('知道了').click()
+    assert.equal(await migrated.locator('aside').count(), 0)
+    await migrated.close()
+  }
+  const failed = await fixture({ failed: true, update: { state: 'ready', latestVersion: '0.4.17' } })
+  await failed.evaluate(() => window.about())
+  await failed.getByRole('button', { name: '立即重启更新' }).waitFor()
+  await failed.close()
+  for (const options of [{ seen: false }, { last: '0.4.16' }, { version: '0.4.16-dev.20261210.1' }, { version: '0.4.17' }]) {
+    const quiet = await fixture(options)
+    await quiet.locator('#login').evaluate(el => el.remove())
+    await quiet.waitForTimeout(1450)
+    assert.equal(await quiet.locator('aside').count(), 0)
+    assert.deepEqual(await quiet.evaluate(() => window.writes), options.seen === false ? [['lastHighlights', '0.4.16']] : [])
+    await quiet.evaluate(() => window.about())
+    await quiet.getByText(/Windows 安装版/).waitFor()
+    assert.equal(await quiet.locator('[data-whats-new]').count(), options.version === '0.4.17' ? 0 : 1)
+    await quiet.close()
+  }
+  const edition = await fixture({ highlights: { version: '0.4.16', releaseNotesUrl: 'javascript:void(0)', copy: { 'zh-CN': { steps: { check: { title: '发行版介绍' } } } } } })
+  await edition.evaluate(() => window.about())
+  assert.equal(await edition.locator('[data-whats-new] a').getAttribute('href'), 'https://github.com/ECNU/EduAgent/releases')
+  await edition.locator('[data-whats-new] button').click()
+  await edition.getByRole('dialog', { name: '发行版介绍' }).waitFor()
+  await edition.keyboard.press('ArrowRight')
+  await edition.getByText('按自己的节奏更新').waitFor()
+  await edition.close()
+
+  // Portable same-version migration states in About + narrow viewport (downloading & error) check.
+  const portable = await fixture({
+    dataLayout: 'portable',
+    portableMigration: { mode: 'same-version', version: '0.4.16', state: 'available' },
+  })
+  await portable.locator('#login').evaluate(el => el.remove())
+  await portable.evaluate(() => window.about())
+  await portable.getByText(/Windows 便携版/).waitFor()
+  await portable.getByText('切换到标准安装版').waitFor()
+  if (out) await portable.screenshot({ path: join(out, 'about-portable-available.png') })
+  await portable.getByRole('button', { name: '切换到标准安装' }).click()
+  await portable.getByText(/42\.5 MB \/ 170\.0 MB · 25%/).waitFor()
+  assert.equal(await portable.getByRole('button', { name: '检查更新', exact: true }).evaluate(el => getComputedStyle(el).opacity), '0.5')
+  if (out) await portable.screenshot({ path: join(out, 'about-portable-downloading.png') })
+  await portable.setViewportSize({ width: 400, height: 720 })
+  assert.equal(await portable.evaluate(() => document.documentElement.scrollWidth), 400)
+  if (out) await portable.screenshot({ path: join(out, 'about-portable-400-downloading.png') })
+  await portable.setViewportSize({ width: 830, height: 760 })
+  await portable.getByRole('button', { name: '取消下载' }).click()
+  await portable.getByRole('button', { name: '切换到标准安装' }).waitFor()
+  await portable.evaluate(() => window.setPortableMigration({ mode: 'same-version', version: '0.4.16', state: 'ready', busy: false }))
+  await portable.getByText(/版本 0\.4\.16 标准安装版已下载并校验/).waitFor()
+  await portable.getByRole('button', { name: '立即重启更新' }).waitFor()
+  if (out) await portable.screenshot({ path: join(out, 'about-portable-ready.png') })
+  await portable.evaluate(() => window.setPortableMigration({ mode: 'same-version', version: '0.4.16', state: 'error', busy: false, failedOperation: 'download', error: '下载连接中断，请重试。' }))
+  await portable.getByText('下载连接中断，请重试。').waitFor()
+  if (out) await portable.screenshot({ path: join(out, 'about-portable-error.png') })
+  await portable.setViewportSize({ width: 400, height: 720 })
+  assert.equal(await portable.evaluate(() => document.documentElement.scrollWidth), 400)
+  await portable.close()
+
+  // Dark theme contrast verification using real DSH dark tokens.
+  const darkPortable = await fixture({
+    dark: true,
+    dataLayout: 'portable',
+    portableMigration: { mode: 'same-version', version: '0.4.16', state: 'downloading', busy: true, downloadedBytes: 44564480, totalBytes: 178257920, cancellable: true },
+  })
+  await darkPortable.locator('#login').evaluate(el => el.remove())
+  await darkPortable.evaluate(() => window.about())
+  await darkPortable.getByText(/42\.5 MB \/ 170\.0 MB · 25%/).waitFor()
+  const darkCheckStyle = await darkPortable.getByRole('button', { name: '检查更新', exact: true }).evaluate(el => ({
+    color: getComputedStyle(el).color, opacity: getComputedStyle(el).opacity,
+  }))
+  assert.equal(darkCheckStyle.color, 'rgb(15, 17, 21)')
+  assert.equal(darkCheckStyle.opacity, '0.5')
+  if (out) await darkPortable.screenshot({ path: join(out, 'about-portable-dark-downloading.png') })
+  await darkPortable.evaluate(() => window.setPortableMigration({ mode: 'same-version', version: '0.4.16', state: 'ready', busy: false }))
+  const darkInstallBtn = darkPortable.getByRole('button', { name: '立即重启更新' })
+  await darkInstallBtn.waitFor()
+  assert.equal(await darkInstallBtn.evaluate(el => getComputedStyle(el).color), 'rgb(15, 17, 21)')
+  if (out) await darkPortable.screenshot({ path: join(out, 'about-portable-dark-ready.png') })
+  await darkPortable.close()
+
+  // Clicking "查看详情" opens About, expands the mounted receipt and shows highlight feedback.
+  const revealPage = await fixture({ migrated: true, withSettingsNav: true })
+  await revealPage.locator('#login').evaluate(el => el.remove())
+  await revealPage.getByText('升级已完成').waitFor()
+  await revealPage.evaluate(() => window.about())
+  await revealPage.locator('[data-about-migration]').waitFor()
+  assert.equal(await revealPage.locator('[data-about-migration]').evaluate(el => el.open), false)
+  // Hide About temporarily (without unmounting it) so the startup toast reappears, then verify openReceipt still expands the mounted details.
+  await revealPage.evaluate(() => {
+    document.querySelector('[data-eduwork-about]').removeAttribute('data-eduwork-about')
+    const ping = document.createElement('span')
+    document.body.appendChild(ping)
+    ping.remove()
+  })
+  await revealPage.getByRole('button', { name: '查看详情' }).click()
+  assert.equal(await revealPage.evaluate(() => window.openedAboutCount()), 1)
+  await revealPage.waitForFunction(() => document.querySelector('[data-about-migration]')?.open === true)
+  assert.equal(await revealPage.locator('[data-about-migration]').getAttribute('data-highlighted'), 'true')
+  if (out) await revealPage.screenshot({ path: join(out, 'about-migration-revealed.png') })
+  await revealPage.close()
+
+  assert.deepEqual(errors, [])
+  console.log('PASS: About, shared updates, release tour, login deferral, migration and inventory failure')
+} finally {
+  await browser.close()
+}

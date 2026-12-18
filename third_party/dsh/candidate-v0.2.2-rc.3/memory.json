@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-memory",
+  "version": "0.2.3",
+  "repository": "https://github.com/ECNU/EduAgent",
+  "commit": "55753fc2bfe55e47ca67fbb08d82285eeb557d17",
+  "publicationStatus": "published",
+  "tarballSHA256": "84b4503eec1564a82c94236e4b691c3d395d956ce0a279a58bd9bbd7506b3be1",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-memory/-/dsh-memory-0.2.3.tgz",
+    "integrity": "sha512-vxxcQbftcuDLk82XAbmqSWYA2PNHpax5Aky74TCEgfEoDhlkg6Jtb+G2VguPDnqP7Bo77Ji78uzljg1jGdqL+Q==",
+    "shasum": "51a158ffe05deea42ee425a98134e769d99e7d0d"
+  }
+}

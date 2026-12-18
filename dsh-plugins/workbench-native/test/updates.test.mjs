@@ -1,0 +1,676 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
+import test from 'node:test'
+import { setImmediate as nextTurn } from 'node:timers/promises'
+
+const loadSource = file => stripTypeScriptTypes(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'))
+  .replace(/^import .*\n/gm, '').replace(/^export /gm, '')
+const source = `const SameVersionMigration = (() => { ${loadSource('portable-migration-upgrade.ts')}; return SameVersionMigration })()\n${loadSource('updates.ts')}`
+const loadUpdates = new Function('React', 'useEffect', 'useSyncExternalStore', 'createPortal', 'window', 'document',
+  `${source}\nreturn { createUpdateController, UpdatePanel, UpdateFooter }`)
+
+function find(node, predicate) {
+  if (!node || typeof node !== 'object') return undefined
+  if (predicate(node)) return node
+  for (const child of node.children ?? []) {
+    const found = find(child, predicate)
+    if (found) return found
+  }
+}
+
+const unsupportedMessage = '当前安装包未配置软件更新'
+for (const [canToggle, userEnabled, contentEnabled, description] of [
+  [false, true, true, unsupportedMessage],
+  [false, false, true, unsupportedMessage],
+  [true, true, true, '启动时在后台检查，发现新版本后提示。'],
+  [true, false, true, '软件更新已关闭，配置与 Skills 更新不受影响。'],
+  [true, false, false, '软件更新已关闭。'],
+]) {
+  test(`software update description with canToggle=${canToggle}, userEnabled=${userEnabled}, contentEnabled=${contentEnabled}`, () => {
+    const React = { createElement: (type, props, ...children) => ({ type, props, children }) }
+    const { UpdatePanel } = loadUpdates(React, undefined, (_, snapshot) => snapshot())
+    const enabled = canToggle && userEnabled
+    const status = {
+      shell: 'electron',
+      message: canToggle ? undefined : unsupportedMessage,
+      update: { enabled, canToggle, userEnabled, state: enabled ? 'idle' : 'disabled' },
+      contentUpdate: { enabled: contentEnabled },
+    }
+    const panel = UpdatePanel({ controller: { getSnapshot: () => ({ status }) } })
+    assert.ok(find(panel, node => node.children?.includes(description)))
+    assert.equal(find(panel, node => node.props?.migration), undefined)
+    if (!canToggle) {
+      const misleading = /^(启动时在后台检查|软件更新已关闭)/
+      assert.equal(find(panel, node => node.children?.some(child => typeof child === 'string' && misleading.test(child))), undefined)
+    }
+  })
+}
+
+const render = { createElement: (type, props, ...children) => typeof type === 'function'
+  ? type({ ...props, children }) : { type, props, children } }
+const updateButton = (panel, label) => find(panel, node => node.type === 'button' && node.children.includes(label))
+
+test('same-version migration is only actionable from Settings and never adds a footer prompt', () => {
+  const { UpdatePanel, UpdateFooter } = loadUpdates(render, () => {}, (_, snapshot) => snapshot())
+  const actions = []
+  const label = '切换到标准安装'
+  const status = { shell: 'electron', update: { enabled: true, state: 'up_to_date' },
+    portableMigration: { mode: 'same-version', version: '0.4.15', state: 'available' } }
+  const controller = { getSnapshot: () => ({ status }), run: action => actions.push(action) }
+  assert.equal(updateButton(UpdatePanel({ controller }), label), undefined)
+  const settings = () => UpdatePanel({ controller, settings: true })
+  updateButton(settings(), label).props.onClick()
+  status.portableMigration.state = 'ready'
+  updateButton(settings(), '立即重启更新').props.onClick()
+  assert.deepEqual(actions, ['download-portable-migration', 'install-portable-migration'])
+  assert.equal(find(UpdateFooter({ controller }), node => node.props?.['data-chatecnu-update-prompt']), undefined)
+})
+
+test('upgrade reuses the main software panel and exposes only immediate restart when ready', () => {
+  const { UpdatePanel } = loadUpdates(render, () => {}, (_, snapshot) => snapshot())
+  const actions = []
+  const update = { enabled: true, state: 'available', latestVersion: '0.4.15', canSchedule: false, migrationMode: 'upgrade' }
+  const controller = { getSnapshot: () => ({ status: { update } }), run: action => actions.push(action) }
+  const panel = () => UpdatePanel({ controller })
+  assert.ok(find(panel(), node => node.children?.includes('本次更新将自动完成安装并保留原有数据与设置。')))
+  updateButton(panel(), '下载更新').props.onClick()
+  update.state = 'ready'
+  updateButton(panel(), '立即重启更新').props.onClick()
+  assert.equal(updateButton(panel(), '稍后更新'), undefined)
+  assert.deepEqual(actions, ['download-update', 'install-update'])
+})
+
+test('migration progress polls at 350 ms and cancel remains available during verification', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const window = new EventTarget()
+  const { createUpdateController, UpdatePanel } = loadUpdates(render, () => {}, (_, snapshot) => snapshot(), undefined, window)
+  let update = { enabled: true, state: 'available', latestVersion: '0.4.15', migrationMode: 'upgrade' }
+  const actions = []
+  const controller = createUpdateController(async action => {
+    actions.push(action)
+    if (action === 'download-update') update = { ...update, state: 'downloading', totalBytes: 2048, downloadedBytes: 512, cancellable: true }
+    if (action === 'cancel-portable-migration') update = { ...update, state: 'available', cancellable: false }
+    return { update }
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  await controller.run('download-update')
+  await nextTurn()
+  const panel = () => UpdatePanel({ controller })
+  assert.equal(find(panel(), node => node.props?.role === 'progressbar').props['aria-valuenow'], 25)
+  update = { ...update, state: 'verifying' }
+  const before = actions.length
+  t.mock.timers.tick(349)
+  await nextTurn()
+  assert.equal(actions.length, before)
+  t.mock.timers.tick(1)
+  await nextTurn()
+  assert.equal(controller.getSnapshot().status.update.state, 'verifying')
+  controller.open()
+  controller.close()
+  assert.equal(controller.getSnapshot().open, false)
+  await updateButton(panel(), '取消下载').props.onClick()
+  assert.equal(actions.filter(action => action === 'cancel-portable-migration').length, 1)
+  assert.equal(updateButton(panel(), '取消下载'), undefined)
+})
+
+test('a stale status response cannot overwrite a newer migration action snapshot', async t => {
+  const { createUpdateController } = loadUpdates(render, undefined, undefined, undefined, new EventTarget())
+  const first = Promise.withResolvers()
+  const current = { update: { state: 'downloading', migrationMode: 'upgrade' } }
+  let initial = true
+  const controller = createUpdateController(action => {
+    if (action === 'status' && initial) { initial = false; return first.promise }
+    return Promise.resolve(current)
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  await controller.run('download-portable-migration')
+  first.resolve({ update: { state: 'idle' } })
+  await nextTurn()
+  assert.equal(controller.getSnapshot().status, current)
+})
+
+for (const outcome of ['ready', 'error']) {
+  test(`the installed verification panel stays busy until ${outcome}`, async t => {
+    const timeouts = t.mock.timers
+    timeouts.enable({ apis: ['setTimeout'] })
+    const window = new EventTarget(), document = { body: {} }
+    const React = { createElement: (type, props, ...children) => ({ type, props, children }) }
+    const { createUpdateController, UpdatePanel, UpdateFooter } = loadUpdates(React,
+      effect => { const clear = effect(); if (clear) t.after(clear) }, (_, snapshot) => snapshot(), node => node, window, document)
+    let state = 'verifying'
+    const actions = []
+    const controller = createUpdateController(async action => {
+      actions.push(action)
+      return { shell: 'electron', update: { state, enabled: true, canToggle: true, policy: 'stable', latestVersion: '1.1.0',
+        downloadedBytes: 100, totalBytes: 100, ...(state === 'error' && { error: '校验失败' }) } }
+    })
+    t.after(() => controller.dispose())
+    await nextTurn()
+    controller.open()
+    const panel = UpdatePanel({ controller })
+    assert.ok(find(panel, node => node.children?.includes('正在校验安装包…')))
+    const progress = find(panel, node => node.props?.['aria-label'] === '安装包校验进度')
+    assert.ok(progress)
+    assert.equal(progress.props['aria-valuenow'], undefined)
+    assert.equal(find(panel, node => node.props?.type === 'checkbox').props.disabled, true)
+    const channel = find(panel, node => node.props?.role === 'radio' && node.children.includes('开发预览版'))
+    assert.equal(channel.props['aria-disabled'], true)
+    await channel.props.onClick()
+    assert.deepEqual(actions, ['status'])
+    const footer = UpdateFooter({ controller })
+    const close = find(footer, node => node.props?.['aria-label'] === '关闭更新面板')
+    assert.equal(close.props.disabled, true)
+    close.props.onClick()
+    const escape = Object.assign(new Event('keydown'), { key: 'Escape' })
+    window.dispatchEvent(escape)
+    assert.equal(controller.getSnapshot().open, true)
+    state = outcome
+    timeouts.tick(350)
+    await nextTurn()
+    const next = UpdatePanel({ controller })
+    assert.equal(find(next, node => node.props?.role === 'progressbar'), undefined)
+    assert.ok(find(next, node => node.children?.includes(outcome === 'ready' ? '版本 1.1.0 已下载并校验。' : '校验失败')))
+    assert.equal(find(next, node => node.props?.type === 'checkbox').props.disabled, outcome === 'ready')
+    window.dispatchEvent(escape)
+    assert.equal(controller.getSnapshot().open, false)
+  })
+}
+
+test('unreadable verification status allows dismissal and recovers without unlocking update actions', async t => {
+  const timeouts = t.mock.timers
+  timeouts.enable({ apis: ['setTimeout'] })
+  const window = new EventTarget(), document = { body: {} }
+  const React = { createElement: (type, props, ...children) => ({ type, props, children }) }
+  const { createUpdateController, UpdatePanel, UpdateFooter } = loadUpdates(React,
+    effect => { const clear = effect(); if (clear) t.after(clear) }, (_, snapshot) => snapshot(), node => node, window, document)
+  let reachable = true, state = 'verifying'
+  const actions = []
+  const controller = createUpdateController(async action => {
+    actions.push(action)
+    if (!reachable) throw Error('后台连接已断开')
+    return { shell: 'electron', update: { state, enabled: true, canToggle: true, latestVersion: '1.1.0' } }
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  controller.open()
+  reachable = false
+  timeouts.tick(350)
+  await nextTurn()
+  timeouts.tick(350)
+  await nextTurn()
+  assert.equal(actions.length, 2, 'stale verification must not keep polling every 350 ms')
+  timeouts.tick(2150)
+  await nextTurn()
+  assert.equal(actions.length, 3)
+
+  const panel = UpdatePanel({ controller })
+  assert.ok(find(panel, node => node.props?.role === 'alert' && node.children.includes('无法读取更新状态：后台连接已断开')))
+  assert.equal(find(panel, node => node.props?.role === 'progressbar'), undefined)
+  assert.equal(find(panel, node => node.props?.type === 'checkbox').props.disabled, true)
+  const channel = find(panel, node => node.props?.role === 'radio' && node.children.includes('开发预览版'))
+  assert.equal(channel.props['aria-disabled'], true)
+  await channel.props.onClick()
+  assert.equal(find(panel, node => node.children?.includes('立即重启更新')), undefined)
+
+  const footer = UpdateFooter({ controller })
+  const close = find(footer, node => node.props?.['aria-label'] === '关闭更新面板')
+  assert.equal(close.props.disabled, false)
+  close.props.onClick()
+  assert.equal(controller.getSnapshot().open, false)
+  controller.open()
+  window.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }))
+  assert.equal(controller.getSnapshot().open, false)
+  controller.open()
+  const backdrop = find(footer, node => node.props?.onMouseDown)
+  backdrop.props.onMouseDown({ target: backdrop, currentTarget: backdrop })
+  assert.equal(controller.getSnapshot().open, false)
+  assert.deepEqual(actions, ['status', 'status', 'status'])
+
+  reachable = true
+  await find(panel, node => node.children?.includes('重试读取状态')).props.onClick()
+  assert.equal(actions.at(-1), 'status')
+  assert.equal(find(UpdatePanel({ controller }), node => node.props?.role === 'alert'), undefined)
+  controller.open()
+  controller.close()
+  assert.equal(controller.getSnapshot().open, true, 'reconnection restores the verified lock')
+  state = 'ready'
+  timeouts.tick(2500)
+  await nextTurn()
+  assert.ok(find(UpdatePanel({ controller }), node => node.children?.includes('立即重启更新')))
+})
+
+test('a hung status read stays bounded and retry reuses it until success', async t => {
+  const timeouts = t.mock.timers
+  timeouts.enable({ apis: ['setTimeout'] })
+  const window = new EventTarget(), document = { body: {} }
+  const React = { createElement: (type, props, ...children) => ({ type, props, children }) }
+  const { createUpdateController, UpdatePanel, UpdateFooter } = loadUpdates(React,
+    effect => { const clear = effect(); if (clear) t.after(clear) }, (_, snapshot) => snapshot(), node => node, window, document)
+  let finishFirstStatus, statusCalls = 0
+  const controller = createUpdateController(async action => {
+    if (action === 'status') {
+      const call = statusCalls++
+      if (call === 0) return new Promise(resolve => { finishFirstStatus = resolve })
+      return { shell: 'electron', update: { state: call === 1 ? 'verifying' : 'ready', enabled: true, canToggle: true, latestVersion: '1.1.0' } }
+    }
+    if (action === 'check-updates') return { shell: 'electron', update: { state: 'verifying', enabled: true, canToggle: true } }
+    throw Error(`unexpected action: ${action}`)
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  controller.open()
+  await nextTurn()
+
+  for (let elapsed = 0; elapsed < 120_000; elapsed += 2_500) {
+    timeouts.tick(2_500)
+    await nextTurn()
+  }
+  const failed = UpdatePanel({ controller })
+  assert.match(controller.getSnapshot().statusError, /超时/)
+  assert.ok(find(failed, node => node.props?.role === 'alert' && /超时/.test(node.children[0])))
+  assert.ok(find(failed, node => node.children?.includes('重试读取状态')))
+  assert.equal(find(UpdateFooter({ controller }), node => node.props?.['aria-label'] === '关闭更新面板').props.disabled, false)
+  assert.equal(controller.getSnapshot().open, true)
+  assert.equal(statusCalls, 1)
+
+  const retry = find(failed, node => node.children?.includes('重试读取状态')).props.onClick()
+  assert.equal(statusCalls, 1, 'retry must reuse the pending request')
+
+  finishFirstStatus({ shell: 'electron', update: { state: 'verifying', enabled: true } })
+  await retry
+  assert.equal(controller.getSnapshot().statusError, '')
+  assert.equal(controller.getSnapshot().status?.update?.state, 'verifying')
+
+  timeouts.tick(2_500)
+  await nextTurn()
+  assert.equal(statusCalls, 2)
+  assert.equal(controller.getSnapshot().status?.update?.state, 'verifying')
+  timeouts.tick(350)
+  await nextTurn()
+  assert.equal(statusCalls, 3, 'polling resumes at the active-update interval')
+  assert.equal(controller.getSnapshot().statusError, '')
+  assert.equal(controller.getSnapshot().status?.update?.state, 'ready')
+})
+
+test('a timed-out status request rejection is ignored after a newer snapshot and polling recovers', async t => {
+  const timeouts = t.mock.timers
+  timeouts.enable({ apis: ['setTimeout'] })
+  const window = new EventTarget(), document = { body: {} }
+  const React = { createElement: (type, props, ...children) => ({ type, props, children }) }
+  const { createUpdateController, UpdatePanel } = loadUpdates(React,
+    effect => { const clear = effect(); if (clear) t.after(clear) }, (_, snapshot) => snapshot(), node => node, window, document)
+  let rejectFirstStatus, statusCalls = 0
+  const controller = createUpdateController(async action => {
+    if (action === 'status' && statusCalls++ === 0) return new Promise((_, reject) => { rejectFirstStatus = reject })
+    if (action === 'check-updates') return { shell: 'electron', update: { state: 'verifying', enabled: true, canToggle: true } }
+    return { shell: 'electron', update: { state: 'ready', enabled: true, canToggle: true, latestVersion: '1.1.0' } }
+  })
+  t.after(() => controller.dispose())
+  await nextTurn()
+  controller.open()
+  timeouts.tick(10_000)
+  await nextTurn()
+  assert.equal(statusCalls, 1)
+  const { status, statusError } = controller.getSnapshot()
+  assert.equal(status.update.state, 'verifying')
+  assert.match(statusError, /超时/)
+  rejectFirstStatus(Error('后台连接已断开'))
+  await nextTurn()
+  assert.equal(controller.getSnapshot().status, status)
+  assert.equal(controller.getSnapshot().statusError, statusError)
+
+  timeouts.tick(2_500)
+  await nextTurn()
+  assert.equal(statusCalls, 2)
+  assert.equal(controller.getSnapshot().statusError, '')
+  assert.equal(controller.getSnapshot().status?.update?.state, 'ready')
+  assert.equal(find(UpdatePanel({ controller }), node => node.props?.role === 'alert'), undefined)
+})
+
+test('a timed-out status request can report a failure when no newer snapshot was published', async t => {
+  const timeouts = t.mock.timers
+  timeouts.enable({ apis: ['setTimeout'] })
+  const { createUpdateController } = loadUpdates({}, undefined, undefined, undefined, new EventTarget())
+  let rejectStatus
+  const controller = createUpdateController(() => new Promise((_, reject) => { rejectStatus = reject }))
+  t.after(() => controller.dispose())
+  await nextTurn()
+  timeouts.tick(10_000)
+  await nextTurn()
+  assert.match(controller.getSnapshot().statusError, /超时/)
+
+  rejectStatus(Error('后台连接已断开'))
+  await nextTurn()
+  assert.equal(controller.getSnapshot().statusError, '无法读取更新状态：后台连接已断开')
+})
+
+test('a late status rejection cannot hide a ready update', async t => {
+  const timeouts = t.mock.timers
+  timeouts.enable({ apis: ['setTimeout', 'Date'] })
+  const React = { createElement: (type, props, ...children) => ({ type, props, children }) }
+  const { createUpdateController, UpdatePanel } = loadUpdates(React, undefined, (_, snapshot) => snapshot(), undefined, new EventTarget())
+  let rejectStatus
+  const controller = createUpdateController(async action => {
+    if (action === 'status') return new Promise((_, reject) => { rejectStatus = reject })
+    return { shell: 'electron', update: { state: 'ready', enabled: true, latestVersion: '1.1.0' } }
+  })
+  t.after(() => controller.dispose())
+  const run = controller.run('check-updates')
+  await nextTurn()
+  timeouts.tick(450)
+  await run
+  assert.ok(find(UpdatePanel({ controller }), node => node.children?.includes('立即重启更新')))
+
+  rejectStatus(Error('后台连接已断开'))
+  await nextTurn()
+  assert.equal(controller.getSnapshot().statusError, '')
+  assert.ok(find(UpdatePanel({ controller }), node => node.children?.includes('立即重启更新')))
+})
+
+test('dispose settles all five retries waiting on a hung status request', async t => {
+  const timeouts = t.mock.timers
+  timeouts.enable({ apis: ['setTimeout'] })
+  const { createUpdateController } = loadUpdates({}, undefined, undefined, undefined, new EventTarget())
+  let statusCalls = 0, notifications = 0, settled = 0
+  const controller = createUpdateController(() => {
+    statusCalls++
+    return new Promise(() => {})
+  })
+  t.after(() => controller.dispose())
+  controller.subscribe(() => notifications++)
+  for (let retry = 0; retry < 5; retry++) void controller.retry().then(() => settled++)
+  await nextTurn()
+  assert.equal(statusCalls, 1)
+  assert.equal(notifications, 0)
+  assert.equal(settled, 0)
+
+  controller.dispose()
+  await nextTurn()
+  assert.equal(settled, 5, 'dispose must settle all retries before the clock advances')
+  timeouts.tick(10_000)
+  await nextTurn()
+  assert.equal(notifications, 0)
+  assert.equal(statusCalls, 1)
+})
+
+test('dispose clears every timeout waiting on the shared status request', async t => {
+  const timeouts = t.mock.timers
+  timeouts.enable({ apis: ['setTimeout'] })
+  const window = new EventTarget(), document = { body: {} }
+  const React = { createElement: (type, props, ...children) => ({ type, props, children }) }
+  const { createUpdateController } = loadUpdates(React, undefined, undefined, undefined, window, document)
+  let finishStatus
+  const controller = createUpdateController(() => new Promise(resolve => { finishStatus = resolve }))
+  t.after(() => controller.dispose())
+  let notifications = 0
+  controller.subscribe(() => notifications++)
+  await nextTurn()
+  for (let retry = 0; retry < 4; retry++) void controller.retry()
+  await nextTurn()
+
+  timeouts.tick(10_000)
+  await nextTurn()
+  const timedOutNotifications = notifications
+  assert.equal(timedOutNotifications, 5)
+
+  controller.dispose()
+  controller.dispose()
+  timeouts.tick(10_000)
+  await nextTurn()
+  assert.equal(notifications, timedOutNotifications)
+  finishStatus({ shell: 'electron', update: { state: 'idle' } })
+  await nextTurn()
+})
+
+test('dispose does not clear timeouts from completed status reads again', async t => {
+  const timeouts = t.mock.timers
+  timeouts.enable({ apis: ['setTimeout'] })
+  const clear = t.mock.method(globalThis, 'clearTimeout')
+  const { createUpdateController } = loadUpdates({}, undefined, undefined, undefined, new EventTarget())
+  const controller = createUpdateController(async () => ({ update: { state: 'idle' } }))
+  await nextTurn()
+  for (let poll = 0; poll < 2; poll++) {
+    timeouts.tick(2500)
+    await nextTurn()
+  }
+
+  const completedTimeouts = new Set(clear.mock.calls.map(call => call.arguments[0]))
+  clear.mock.resetCalls()
+  controller.dispose()
+  const repeatedClears = clear.mock.calls.filter(call => completedTimeouts.has(call.arguments[0]))
+  assert.equal(repeatedClears.length, 0)
+})
+
+test('dispose prevents pending status timeout notifications', async t => {
+  const timeouts = t.mock.timers
+  timeouts.enable({ apis: ['setTimeout'] })
+  const window = new EventTarget(), document = { body: {} }
+  const React = { createElement: (type, props, ...children) => ({ type, props, children }) }
+  const { createUpdateController } = loadUpdates(React, undefined, undefined, undefined, window, document)
+  let finishStatus
+  const controller = createUpdateController(() => new Promise(resolve => { finishStatus = resolve }))
+  let notifications = 0
+  controller.subscribe(() => notifications++)
+  await nextTurn()
+
+  controller.dispose()
+  timeouts.tick(10_000)
+  await nextTurn()
+  assert.equal(notifications, 0)
+  finishStatus({ shell: 'electron', update: { state: 'idle' } })
+  await nextTurn()
+})
+
+for (const outcome of ['success', 'failure']) {
+  test(`run clears working before the pending status refresh ${outcome === 'success' ? 'succeeds' : 'fails'}`, async t => {
+    const timeouts = t.mock.timers
+    timeouts.enable({ apis: ['setTimeout'] })
+    const window = new EventTarget(), document = { body: {} }
+    const React = { createElement: (type, props, ...children) => ({ type, props, children }) }
+    const { createUpdateController } = loadUpdates(React, undefined, undefined, undefined, window, document)
+    let finishStatus, statusCalls = 0
+    const controller = createUpdateController(async action => {
+      if (action === 'status') {
+        if (statusCalls++ === 0) return { shell: 'electron', update: { state: 'idle', enabled: true } }
+        return new Promise((resolve, reject) => { finishStatus = outcome === 'success' ? resolve : reject })
+      }
+      return { phase: 'checking', update: { state: 'checking', enabled: true } }
+    })
+    t.after(() => controller.dispose())
+    await nextTurn()
+    const run = controller.run('check-updates')
+    await nextTurn()
+    assert.equal(controller.getSnapshot().working, 'checking')
+
+    timeouts.tick(450)
+    await nextTurn()
+    assert.equal(controller.getSnapshot().working, '')
+    await run
+    assert.equal(statusCalls, 2)
+
+    if (outcome === 'success') {
+      finishStatus({ shell: 'electron', update: { state: 'ready', enabled: true } })
+      await nextTurn()
+      await nextTurn()
+      assert.equal(controller.getSnapshot().status?.update?.state, 'ready')
+      assert.equal(controller.getSnapshot().statusError, '')
+    } else {
+      finishStatus(Error('后台连接已断开'))
+      await nextTurn()
+      await nextTurn()
+      assert.match(controller.getSnapshot().statusError, /后台连接已断开/)
+    }
+  })
+}
+
+for (const actionFinishes of ['before dispose', 'after dispose']) {
+  test(`dispose leaves no busy timer when an action completes ${actionFinishes}`, async t => {
+    const timeouts = t.mock.timers
+    timeouts.enable({ apis: ['setTimeout', 'Date'] })
+    const scheduleTimeout = globalThis.setTimeout
+    let callbacks = 0
+    const schedule = t.mock.method(globalThis, 'setTimeout', (callback, delay) =>
+      scheduleTimeout(() => { callbacks++; callback() }, delay))
+    const { createUpdateController } = loadUpdates({}, undefined, undefined, undefined, new EventTarget())
+    let finishAction, notifications = 0, settled = false
+    const controller = createUpdateController(async action => {
+      if (action === 'status') return { update: { state: 'idle' } }
+      return new Promise(resolve => { finishAction = () => resolve({ update: { state: 'ready' } }) })
+    })
+    t.after(() => controller.dispose())
+    await nextTurn()
+    controller.subscribe(() => notifications++)
+    void controller.run('check-updates').then(() => { settled = true })
+    if (actionFinishes === 'before dispose') {
+      finishAction()
+      await nextTurn()
+      assert.equal(schedule.mock.calls.at(-1).arguments[1], 450)
+    }
+    assert.equal(settled, false)
+    const scheduled = schedule.mock.callCount(), published = notifications
+
+    controller.dispose()
+    if (actionFinishes === 'after dispose') finishAction()
+    await nextTurn()
+    assert.equal(schedule.mock.callCount(), scheduled)
+    assert.equal(settled, true, 'dispose must end the busy wait before the clock advances')
+    timeouts.tick(450)
+    await nextTurn()
+    assert.equal(callbacks, 0)
+    assert.equal(notifications, published)
+  })
+}
+
+test('every desktop action gate accepts the same actions as the native bridge', () => {
+  const actions = file => {
+    const list = readFileSync(new URL(file, import.meta.url), 'utf8').match(/\[('status',[^\]]*)\]/)?.[1]
+    assert.ok(list, file)
+    return [...list.matchAll(/'([a-z-]+)'/g)].map(match => match[1]).sort()
+  }
+  const bridge = actions('../../../dsh-electron/src/native-vault.mjs')
+  for (const action of ['download-portable-migration', 'install-portable-migration', 'cancel-portable-migration']) assert.ok(bridge.includes(action), action)
+  for (const gate of ['../lib/typert-schemas.js', '../lib/index.js', '../../desktop-services/lib/index.js']) {
+    assert.deepEqual(actions(gate), bridge, gate)
+  }
+})
+
+test('About has one manual check, shares disabled states and hides native controls on Web', () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const status = { shell: 'electron', update: { canToggle: true, enabled: true, state: 'up_to_date' } }
+  const actions = []
+  const controller = { getSnapshot: () => ({ status }), run: action => actions.push(action) }
+  const header = () => UpdatePanel({ controller, settings: true, header: true })
+  const panel = () => UpdatePanel({ controller, settings: true })
+  assert.equal(updateButton(panel(), '检查更新'), undefined)
+  updateButton(header(), '检查更新').props.onClick()
+  assert.deepEqual(actions, ['check-updates'])
+  status.update.state = 'downloading'
+  assert.ok(updateButton(header(), '检查更新').props.disabled)
+  assert.ok(find(panel(), node => node.props?.role === 'switch').props.disabled)
+  status.shell = 'web'
+  assert.equal(header(), null)
+  assert.equal(panel(), null)
+})
+
+test('About exposes content that requires action and keeps native auto-download independent', () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const status = { shell: 'electron', update: { canToggle: true, enabled: true, automaticDownload: false, state: 'idle' },
+    contentUpdate: { enabled: true, configuration: true, skills: true, state: 'available', latestRevision: 2 } }
+  const actions = []
+  const controller = { getSnapshot: () => ({ status }), run: action => actions.push(action) }
+  const panel = () => UpdatePanel({ controller, settings: true })
+  const content = () => find(panel(), node => node.type === 'details')
+  assert.equal(content().props.open, true)
+  updateButton(content(), '下载内容更新').props.onClick()
+  status.contentUpdate.state = 'current'
+  assert.equal(content().props.open, undefined)
+  find(panel(), node => node.props?.['aria-label'] === '自动下载，退出时安装').props.onChange({ target: { checked: true } })
+  assert.deepEqual(actions, ['download-content-update', 'enable-automatic-download'])
+})
+
+test('same-version migration aligns with About rows, progress details, primary install button and error tone', () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const actions = []
+  const status = {
+    shell: 'electron',
+    update: { enabled: true, canToggle: true, state: 'up_to_date' },
+    portableMigration: { mode: 'same-version', version: '0.4.16', state: 'available' },
+  }
+  const controller = { getSnapshot: () => ({ status }), run: action => actions.push(action) }
+  const panel = () => UpdatePanel({ controller, settings: true })
+  const header = () => UpdatePanel({ controller, settings: true, header: true })
+
+  const available = panel()
+  assert.ok(find(available, node => node.props?.['data-portable-migration']))
+  assert.ok(find(available, node => node.type === 'div' && node.children?.includes('切换到标准安装版')))
+  assert.ok(find(available, node => node.children?.includes('切换后保留现有数据与设置，之后可增量更新，完成后需重启一次。')))
+
+  status.portableMigration = { mode: 'same-version', version: '0.4.16', state: 'downloading', busy: true, downloadedBytes: 1048576, totalBytes: 4194304, cancellable: true }
+  const downloading = panel()
+  assert.ok(find(downloading, node => node.children?.includes('1.0 MB / 4.0 MB · 25%')))
+  assert.ok(find(downloading, node => node.children?.includes('下载期间可以继续对话，关闭此面板不影响下载。')))
+  assert.ok(find(downloading, node => node.type === 'style' && node.children?.some(text => String(text).includes('eduwork-update-progress'))))
+  const headerCheck = updateButton(header(), '检查更新')
+  assert.equal(headerCheck.props.disabled, true)
+  assert.equal(headerCheck.props.style.opacity, 0.5)
+  updateButton(downloading, '取消下载').props.onClick()
+
+  status.portableMigration = { mode: 'same-version', version: '0.4.16', state: 'verifying', busy: true, cancellable: true }
+  const verifying = panel()
+  assert.equal(find(verifying, node => node.props?.['aria-label'] === '安装包校验进度').props['aria-valuenow'], undefined)
+  assert.ok(find(verifying, node => node.children?.includes('正在校验安装包…')))
+
+  status.portableMigration = { mode: 'same-version', version: '0.4.16', state: 'ready', busy: false }
+  const ready = panel()
+  assert.ok(find(ready, node => node.children?.includes('版本 0.4.16 标准安装版已下载并校验，可以继续使用。')))
+  const installBtn = updateButton(ready, '立即重启更新')
+  assert.match(installBtn.props.style.color, /label-primary-foreground/)
+  assert.equal(installBtn.props.disabled, false)
+
+  status.portableMigration = { mode: 'same-version', version: '0.4.16', state: 'error', busy: false, failedOperation: 'download', error: '校验失败' }
+  const errored = panel()
+  const alertNode = find(errored, node => node.props?.role === 'alert' && find(node, child => child.children?.includes('校验失败')))
+  assert.match(alertNode.props.style.color, /state-error-primary/)
+  updateButton(errored, '重新下载').props.onClick()
+
+  assert.deepEqual(actions, ['cancel-portable-migration', 'download-portable-migration'])
+})
+
+test('DataImportPanel renders safely before initial status arrives and covers scanning/ready/running/error states', () => {
+  const dataImportSource = loadSource('data-import.ts')
+  const loadDataImport = new Function('React', 'useEffect', 'useState', `${dataImportSource}\nreturn DataImportPanel`)
+  const renderWithJob = job => {
+    let slot = 0
+    const states = [job, '', false]
+    const DataImportPanel = loadDataImport(render, () => {}, initial => [states[slot++] ?? initial, () => {}])
+    return DataImportPanel({ service: {} })
+  }
+  const idle = renderWithJob(null)
+  assert.ok(find(idle, node => node.children?.includes('导入历史数据')))
+  assert.ok(updateButton(idle, '选择旧客户端目录并检查'))
+
+  const scanningUnknown = renderWithJob({ id: '1', state: 'scanning', found: 0 })
+  const indeterminateBar = find(scanningUnknown, node => node.props?.role === 'progressbar')
+  assert.equal(indeterminateBar.props['aria-valuenow'], undefined)
+  assert.ok(find(scanningUnknown, node => node.props?.['data-eduwork-import-indeterminate']))
+  assert.ok(find(scanningUnknown, node => node.children?.includes('正在扫描目录…')))
+  assert.equal(updateButton(scanningUnknown, '选择旧客户端目录并检查'), undefined)
+
+  const scanningMissingDone = renderWithJob({ id: '1', state: 'scanning', found: 17 })
+  assert.ok(find(scanningMissingDone, node => node.children?.includes('已检查 0 / 17 · 0%')))
+
+  const ready = renderWithJob({ id: '1', state: 'ready', total: 5 })
+  assert.match(updateButton(ready, '导入 5 个可读会话').props.style.color, /label-primary-foreground/)
+  assert.ok(updateButton(ready, '重新选择'))
+  assert.equal(updateButton(ready, '选择旧客户端目录并检查'), undefined)
+
+  const running = renderWithJob({ id: '1', state: 'running', total: 10, completed: 4 })
+  assert.equal(find(running, node => node.props?.role === 'progressbar').props['aria-valuenow'], 40)
+  assert.equal(updateButton(running, '重新选择'), undefined)
+
+  const errored = renderWithJob({ id: '1', state: 'error', message: '目录不可读' })
+  assert.match(find(errored, node => node.props?.role === 'alert' && find(node, child => child.children?.includes('目录不可读'))).props.style.color, /state-error-primary/)
+})

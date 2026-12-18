@@ -1,0 +1,300 @@
+{
+  "platform": "macos",
+  "generatedFrom": "stage declarations in scripts/lib/*-stages.mjs",
+  "stages": 16,
+  "maxParallelism": 4,
+  "waves": [
+    {
+      "wave": 0,
+      "stages": [
+        "source-audit",
+        "native-inputs"
+      ]
+    },
+    {
+      "wave": 1,
+      "stages": [
+        "upstream",
+        "runtime",
+        "source-dependencies",
+        "electron-tools"
+      ]
+    },
+    {
+      "wave": 2,
+      "stages": [
+        "host-adapter",
+        "source-clients",
+        "electron"
+      ]
+    },
+    {
+      "wave": 3,
+      "stages": [
+        "product",
+        "shell"
+      ]
+    },
+    {
+      "wave": 4,
+      "stages": [
+        "native-install"
+      ]
+    },
+    {
+      "wave": 5,
+      "stages": [
+        "sparkle"
+      ]
+    },
+    {
+      "wave": 6,
+      "stages": [
+        "desktop"
+      ]
+    },
+    {
+      "wave": 7,
+      "stages": [
+        "accept"
+      ]
+    },
+    {
+      "wave": 8,
+      "stages": [
+        "publish"
+      ]
+    }
+  ],
+  "detail": [
+    {
+      "name": "source-audit",
+      "description": "Verify the public source and institution pin",
+      "requires": [],
+      "dependsOn": [],
+      "outputs": [
+        "source-audit"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "upstream",
+      "description": "Fetch the pinned DSH source",
+      "requires": [
+        "source-audit"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "upstream"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "runtime",
+      "description": "Install the candidate DSH npm Runtime",
+      "requires": [
+        "source-audit"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "runtime"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "source-dependencies",
+      "description": "Install locked npm plugins and product build dependencies",
+      "requires": [
+        "source-audit"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "dependencies"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "host-adapter",
+      "description": "Adapt the pinned native Host",
+      "requires": [
+        "upstream"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "host"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "source-clients",
+      "description": "Build product-owned extensions against published npm packages",
+      "requires": [
+        "source-audit",
+        "runtime",
+        "source-dependencies"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "source"
+      ],
+      "mutableOutputs": [],
+      "clean": [
+        "source-report"
+      ]
+    },
+    {
+      "name": "product",
+      "description": "Assemble npm plugins, product extensions and the optional edition",
+      "requires": [
+        "source-audit",
+        "runtime",
+        "source-dependencies",
+        "source-clients",
+        "host-adapter"
+      ],
+      "dependsOn": [],
+      "outputs": [],
+      "mutableOutputs": [
+        "product"
+      ],
+      "clean": []
+    },
+    {
+      "name": "electron-tools",
+      "description": "Install the candidate Electron tooling",
+      "requires": [
+        "source-audit"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "desktop-tools"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "electron",
+      "description": "Verify the candidate Electron runtime",
+      "requires": [
+        "electron-tools"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "electron"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "shell",
+      "description": "Build the pinned DSH Electron shell",
+      "requires": [
+        "upstream",
+        "runtime",
+        "host-adapter",
+        "electron-tools"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "shell"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "native-inputs",
+      "description": "macOS arm64/x64 native inputs",
+      "requires": [],
+      "dependsOn": [],
+      "outputs": [
+        "inputs"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "native-install",
+      "description": "Install native inputs into the product",
+      "requires": [
+        "product",
+        "native-inputs"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "product/desktop-resources.json"
+      ],
+      "mutableOutputs": [
+        "product/r"
+      ],
+      "clean": []
+    },
+    {
+      "name": "sparkle",
+      "description": "Sparkle update framework",
+      "requires": [
+        "product",
+        "native-install"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "sparkle"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "desktop",
+      "description": "Electron.app assembly",
+      "requires": [
+        "shell",
+        "electron",
+        "product",
+        "native-install",
+        "sparkle"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "desktop"
+      ],
+      "mutableOutputs": [],
+      "clean": []
+    },
+    {
+      "name": "accept",
+      "description": "Packaged launch acceptance",
+      "requires": [
+        "desktop"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "gui"
+      ],
+      "mutableOutputs": [
+        "unpacked",
+        "evidence-public"
+      ],
+      "clean": []
+    },
+    {
+      "name": "publish",
+      "description": "Release ZIP, DMG, delta updates and receipt",
+      "requires": [
+        "accept"
+      ],
+      "dependsOn": [],
+      "outputs": [
+        "publish"
+      ],
+      "mutableOutputs": [],
+      "clean": [
+        "dmg-work",
+        "delta-work"
+      ]
+    }
+  ]
+}

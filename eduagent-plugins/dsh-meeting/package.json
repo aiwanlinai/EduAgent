@@ -1,0 +1,72 @@
+{
+  "name": "@local/edu-meeting",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "EduAgent 会议助手",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json",
+    "./typert": "./typert.js"
+  },
+  "files": [
+    "start.ps1",
+    "index.js",
+    "client.js",
+    "icon.svg",
+    "locale",
+    "cordis.patch.yml",
+    "README.md",
+    "contract.js",
+    "typert.js",
+    "speech/server.py",
+    "speech/assist.py",
+    "speech/README.md",
+    "native.js",
+    "resources.js",
+    "offline",
+    "runtime.js",
+    "setup-model.ps1"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test native.test.mjs resources.test.mjs && node runtime.test.mjs && node media.test.mjs && node check.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "zod": ">=3.25 <5",
+    "@deepseek-ai/dsh-typert-protocol": ">=0.2.2-rc.3 <0.2.3-0 || >=0.2.3-0 <0.2.4-0",
+    "@deepseek-ai/dsh-llm": ">=0.2.2-rc.3 <0.2.3-0 || >=0.2.3-0 <0.2.4-0"
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.3 <0.2.4-0"
+  },
+  "peerDependenciesMeta": {
+    "zod": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-typert-protocol": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-llm": {
+      "optional": true
+    }
+  }
+}

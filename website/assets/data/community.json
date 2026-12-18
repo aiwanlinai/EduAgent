@@ -1,0 +1,295 @@
+{
+  "repository": "ECNU/EduAgent",
+  "url": "https://github.com/ECNU/EduAgent",
+  "fetchedAt": "2026-11-18T20:41:18.978Z",
+  "stars": 381,
+  "history": [
+    {
+      "date": "2026-09-14",
+      "stars": 7
+    },
+    {
+      "date": "2026-09-15",
+      "stars": 9
+    },
+    {
+      "date": "2026-09-16",
+      "stars": 9
+    },
+    {
+      "date": "2026-09-17",
+      "stars": 9
+    },
+    {
+      "date": "2026-09-18",
+      "stars": 9
+    },
+    {
+      "date": "2026-09-19",
+      "stars": 9
+    },
+    {
+      "date": "2026-09-20",
+      "stars": 10
+    },
+    {
+      "date": "2026-09-21",
+      "stars": 17
+    },
+    {
+      "date": "2026-09-22",
+      "stars": 19
+    },
+    {
+      "date": "2026-09-23",
+      "stars": 19
+    },
+    {
+      "date": "2026-09-24",
+      "stars": 20
+    },
+    {
+      "date": "2026-09-25",
+      "stars": 23
+    },
+    {
+      "date": "2026-09-26",
+      "stars": 23
+    },
+    {
+      "date": "2026-09-27",
+      "stars": 23
+    },
+    {
+      "date": "2026-09-28",
+      "stars": 23
+    },
+    {
+      "date": "2026-09-29",
+      "stars": 23
+    },
+    {
+      "date": "2026-09-30",
+      "stars": 24
+    },
+    {
+      "date": "2026-10-01",
+      "stars": 24
+    },
+    {
+      "date": "2026-10-02",
+      "stars": 25
+    },
+    {
+      "date": "2026-10-03",
+      "stars": 25
+    },
+    {
+      "date": "2026-10-04",
+      "stars": 25
+    },
+    {
+      "date": "2026-10-05",
+      "stars": 35
+    },
+    {
+      "date": "2026-10-06",
+      "stars": 48
+    },
+    {
+      "date": "2026-10-07",
+      "stars": 54
+    },
+    {
+      "date": "2026-10-08",
+      "stars": 62
+    },
+    {
+      "date": "2026-10-09",
+      "stars": 74
+    },
+    {
+      "date": "2026-10-10",
+      "stars": 86
+    },
+    {
+      "date": "2026-10-11",
+      "stars": 104
+    },
+    {
+      "date": "2026-10-12",
+      "stars": 113
+    },
+    {
+      "date": "2026-10-13",
+      "stars": 126
+    },
+    {
+      "date": "2026-10-14",
+      "stars": 141
+    },
+    {
+      "date": "2026-10-15",
+      "stars": 148
+    },
+    {
+      "date": "2026-10-16",
+      "stars": 158
+    },
+    {
+      "date": "2026-10-17",
+      "stars": 166
+    },
+    {
+      "date": "2026-10-18",
+      "stars": 175
+    },
+    {
+      "date": "2026-10-19",
+      "stars": 190
+    },
+    {
+      "date": "2026-10-20",
+      "stars": 202
+    },
+    {
+      "date": "2026-10-21",
+      "stars": 217
+    },
+    {
+      "date": "2026-10-22",
+      "stars": 222
+    },
+    {
+      "date": "2026-10-23",
+      "stars": 229
+    },
+    {
+      "date": "2026-10-24",
+      "stars": 236
+    },
+    {
+      "date": "2026-10-25",
+      "stars": 241
+    },
+    {
+      "date": "2026-10-26",
+      "stars": 247
+    },
+    {
+      "date": "2026-10-27",
+      "stars": 250
+    },
+    {
+      "date": "2026-10-28",
+      "stars": 255
+    },
+    {
+      "date": "2026-10-29",
+      "stars": 261
+    },
+    {
+      "date": "2026-10-30",
+      "stars": 263
+    },
+    {
+      "date": "2026-10-31",
+      "stars": 268
+    },
+    {
+      "date": "2026-11-01",
+      "stars": 273
+    },
+    {
+      "date": "2026-11-02",
+      "stars": 281
+    },
+    {
+      "date": "2026-11-03",
+      "stars": 285
+    },
+    {
+      "date": "2026-11-04",
+      "stars": 292
+    },
+    {
+      "date": "2026-11-05",
+      "stars": 298
+    },
+    {
+      "date": "2026-11-06",
+      "stars": 306
+    },
+    {
+      "date": "2026-11-07",
+      "stars": 315
+    },
+    {
+      "date": "2026-11-08",
+      "stars": 325
+    },
+    {
+      "date": "2026-11-09",
+      "stars": 332
+    },
+    {
+      "date": "2026-11-10",
+      "stars": 337
+    },
+    {
+      "date": "2026-11-11",
+      "stars": 345
+    },
+    {
+      "date": "2026-11-12",
+      "stars": 352
+    },
+    {
+      "date": "2026-11-13",
+      "stars": 354
+    },
+    {
+      "date": "2026-11-14",
+      "stars": 360
+    },
+    {
+      "date": "2026-11-15",
+      "stars": 366
+    },
+    {
+      "date": "2026-11-16",
+      "stars": 374
+    },
+    {
+      "date": "2026-11-17",
+      "stars": 379
+    },
+    {
+      "date": "2026-11-18",
+      "stars": 381
+    }
+  ],
+  "historyNote": "按 GitHub 提供的每日 Star 统计累计，可能与当前 Star 总数存在差异。",
+  "release": {
+    "tag": "v0.4.14",
+    "url": "https://github.com/ECNU/EduAgent/releases/tag/v0.4.14",
+    "publishedAt": "2026-11-18T05:42:12Z",
+    "assets": [
+      {
+        "name": "EduAgent-0.4.14-windows-x64-setup.zip",
+        "url": "https://github.com/ECNU/EduAgent/releases/download/v0.4.14/EduAgent-0.4.14-windows-x64-setup.zip",
+        "size": 634524799
+      },
+      {
+        "name": "EduAgent-0.4.14-macos-arm64-electron.dmg",
+        "url": "https://github.com/ECNU/EduAgent/releases/download/v0.4.14/EduAgent-0.4.14-macos-arm64-electron.dmg",
+        "size": 608712514
+      },
+      {
+        "name": "EduAgent-0.4.14-macos-x64-electron.dmg",
+        "url": "https://github.com/ECNU/EduAgent/releases/download/v0.4.14/EduAgent-0.4.14-macos-x64-electron.dmg",
+        "size": 641558219
+      }
+    ]
+  }
+}

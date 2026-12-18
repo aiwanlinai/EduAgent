@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-mail",
+  "version": "0.1.2",
+  "repository": "https://github.com/ecnu/EduAgent",
+  "commit": "84071795e8fdc1c0ae4ad8fa2861184b2148dc1c",
+  "publicationStatus": "published",
+  "tarballSHA256": "f63cec40142aa178d375a8e473f0ed851039c3e11b910ef9c2b106522be749b2",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-mail/-/dsh-mail-0.1.2.tgz",
+    "integrity": "sha512-FdhKKYmWbMeiTWIjZdyHAtdbPjrh0bsHk73bSfB4+KZLugMWBRTprPYMDhgaGxpSdjs582Cg7JZ5slrrvrH6mQ==",
+    "shasum": "8e26752673832acbab5741fe6ec3a71c83995e1f"
+  },
+  "baseline": {
+    "dshVersion": "0.1.5-rc.1",
+    "commit": "183f08e9c6dde7e36cd2318eaee70b0da08fb35e"
+  }
+}

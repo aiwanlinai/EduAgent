@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "@eduwork/dsh-calendar-subscriptions",
+  "version": "0.1.1",
+  "repository": "https://github.com/ECNU/EduAgent",
+  "commit": "5d406a60ad43d99fadaf63d2f5be6802cd5dade7",
+  "publicationStatus": "published",
+  "tarballSHA256": "bfbab46fa846bbcbfad4b64eaf83a42d4e192eb69bb819f26f4b1673917042b7",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/@eduwork/dsh-calendar-subscriptions/-/dsh-calendar-subscriptions-0.1.1.tgz",
+    "integrity": "sha512-Evd80lHcv4maEnvAAF6lG+wqGw4/uW4Y/BTm1ptCwTLoHuhcOhJVRyqvdelBrHhJ4aMMxMLZbwWCZek4vS2wAA==",
+    "shasum": "c62708b577128c2f2b67cee587c759cbfc69148b"
+  }
+}

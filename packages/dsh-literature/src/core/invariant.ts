@@ -1,0 +1,29 @@
+/**
+ * Package-owned invariant companion for `@eduwork/dsh-literature/core`.
+ * @module @eduwork/dsh-literature/core/invariant
+ */
+
+/* jscpd:ignore-start */
+import type { Context } from '@deepseek-ai/cordis'
+import { registerLegacyInvariant } from '../legacy-invariant.ts'
+
+const PACKAGE_NAME = '@eduwork/dsh-literature/core'
+
+/** Cordis companion plugin name. */
+export const name = 'literature-invariant'
+/** Service required before the companion can reserve package ownership. */
+export const inject = ['invariants']
+
+/**
+ * No runtime invariant: the source registry is private and every merge/fallback rule is enforced
+ * on each call; the seam publishes no independent event or mutable-data relation.
+ */
+
+/**
+ * Register this package's invariant companion.
+ * @param ctx - Cordis context carrying the invariant service.
+ * @returns the installed registration's disposer after setup succeeds.
+ */
+export const apply = (ctx: Context): Promise<() => void> =>
+  registerLegacyInvariant(ctx, PACKAGE_NAME)
+/* jscpd:ignore-end */
